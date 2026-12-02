@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>푸꾸옥 대가족 여행 계획서</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 레이아웃: 상단 요약 → 날짜 고정 내비 → 5일 타임라인 → 옵션 카드 → 맛집 → 준비물/확인 목록 */
+:root{
+  --bg:#f3f6f6;
+  --surface:#ffffff;
+  --ink:#16292e;
+  --muted:#5b6f74;
+  --line:#d8e2e3;
+  --sea:#0d6272;
+  --sea-soft:#dcedf0;
+  --sun:#c8631e;
+  --sun-soft:#fbe8d8;
+  --leaf:#2f7a4f;
+  --leaf-soft:#dff0e5;
+  --font-display:'Gowun Dodum','Noto Sans KR',sans-serif;
+  --font-body:'Noto Sans KR',-apple-system,'Apple SD Gothic Neo',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1c20;--surface:#172a2f;--ink:#e6f0f1;--muted:#9bb2b7;--line:#2a4248;
+    --sea:#6cc3d3;--sea-soft:#1b3a41;--sun:#f0a068;--sun-soft:#3b2a1d;--leaf:#7fcf9f;--leaf-soft:#1c3a29;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1c20;--surface:#172a2f;--ink:#e6f0f1;--muted:#9bb2b7;--line:#2a4248;
+  --sea:#6cc3d3;--sea-soft:#1b3a41;--sun:#f0a068;--sun-soft:#3b2a1d;--leaf:#7fcf9f;--leaf-soft:#1c3a29;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.65;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 56px}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;line-height:1.3;margin:0}
+header{padding:28px 0 8px}
+header .kicker{color:var(--sea);font-weight:700;font-size:14px;letter-spacing:.02em}
+h1{font-size:30px;margin:6px 0 10px}
+header p{margin:0;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 0}
+.fact{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.fact b{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.fact span{font-size:15px;font-weight:700}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin:18px -16px 0;padding:8px 16px;display:flex;gap:8px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:500}
+nav a:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+section{margin-top:32px}
+section>h2{font-size:23px;margin-bottom:4px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 16px;margin-top:14px}
+.day-head{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.date{font-family:var(--font-display);font-size:14px;color:var(--sea);font-weight:700}
+.day h3{font-size:20px}
+.stay{display:inline-block;background:var(--sea-soft);color:var(--sea);border-radius:6px;padding:2px 9px;font-size:13px;font-weight:700;margin:6px 0 10px}
+.tl{list-style:none;margin:8px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px dashed var(--line)}
+.tl li:first-child{border-top:0}
+.tl time{font-weight:700;font-size:14px;color:var(--sea);font-variant-numeric:tabular-nums}
+.tl p{margin:0}
+.tl small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.note{border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14.5px}
+.note.warn{background:var(--sun-soft);border-left:4px solid var(--sun)}
+.note.tip{background:var(--leaf-soft);border-left:4px solid var(--leaf)}
+.note b{font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h3{font-size:17px;margin-bottom:4px}
+.card p{margin:4px 0;font-size:14.5px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:1px 7px;margin-right:4px;background:var(--sea-soft);color:var(--sea)}
+.tag.local{background:var(--leaf-soft);color:var(--leaf)}
+.tag.baby{background:var(--sun-soft);color:var(--sun)}
+.rest{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin-bottom:12px}
+.rest h3{font-size:17px;padding:10px 0 0}
+.item{padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.item b{font-size:15.5px}
+.item p{margin:2px 0 0;font-size:14.5px;color:var(--muted)}
+ul.check{list-style:none;padding:0;margin:0}
+ul.check li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+ul.check li:first-child{border-top:0}
+ul.check li::before{content:"";flex:none;width:16px;height:16px;margin-top:5px;border:2px solid var(--sea);border-radius:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+footer{margin-top:36px;font-size:13px;color:var(--muted)}
+footer a{color:var(--sea)}
+footer ul{padding-left:18px;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">2026.12.22 – 12.26 · 3박 5일</div>
+  <h1>푸꾸옥 대가족 여행 계획서</h1>
+  <p>어른 7명 + 16개월 아기. 아기 낮잠과 어르신 체력을 기준으로 이동은 줄이고, 현지 시장과 로컬 식당을 곁들였습니다.</p>
+  <div class="facts">
+    <div class="fact"><b>가는 편</b><span>12/22(화) 18:00 제주항공 출발, 현지 밤 도착</span></div>
+    <div class="fact"><b>오는 편</b><span>12/26(토) 23:15 제주항공 출발, 12/27 새벽 도착</span></div>
+    <div class="fact"><b>숙소</b><span>파미아나(1박) → 뉴월드(3박)</span></div>
+    <div class="fact"><b>12월 날씨</b><span>건기, 22~30°C, 비 거의 없음</span></div>
+  </div>
+</header>
+
+<nav aria-label="날짜 바로가기">
+  <a href="#d1">12/22</a><a href="#d2">12/23</a><a href="#d3">12/24</a><a href="#d4">12/25</a><a href="#d5">12/26</a>
+  <a href="#options">옵션</a><a href="#food">맛집</a><a href="#prep">준비</a>
+</nav>
+
+<section id="schedule">
+  <h2>날짜별 일정</h2>
+  <p class="sub">시간은 기본안입니다. 아기 컨디션에 맞춰 앞뒤로 움직이세요.</p>
+
+  <article class="day" id="d1">
+    <div class="day-head"><span class="date">12/22 (화)</span><h3>출국, 공항 근처에서 첫 밤</h3></div>
+    <span class="stay">숙박 파미아나 리조트 & 스파</span>
+    <ul class="tl">
+      <li><time>18:00</time><p>인천 출발 (제주항공)<small>기내용 아기 짐: 기저귀, 여벌 옷, 분유/이유식, 좋아하는 장난감</small></p></li>
+      <li><time>21:30</time><p>푸꾸옥 공항 도착 (현지 시각 21:30 전후 예상, 예약 확인서의 도착 시각을 확인하세요)<small>입국심사와 짐 찾기까지 1시간 정도 잡으세요.</small></p></li>
+      <li><time>23:00</time><p>파미아나 체크인 후 취침<small>공항 근처 숙소라 이동이 짧습니다.</small></p></li>
+    </ul>
+    <div class="note warn"><b>꼭 확인:</b> 파미아나는 22시 이후 체크인이면 숙소에 직접 문의해야 한다고 안내되어 있습니다. 항공편 도착 시간을 알리고 늦은 체크인과 공항 픽업(셔틀 제공 여부)을 미리 메시지로 받아두세요. 8명이면 차량 1대로는 부족하니 승합차(16인승) 픽업이 안전합니다.</div>
+  </article>
+
+  <article class="day" id="d2">
+    <div class="day-head"><span class="date">12/23 (수)</span><h3>아침 시장, 남부로 이동</h3></div>
+    <span class="stay">이동 파미아나 → 뉴월드 (3박 시작)</span>
+    <ul class="tl">
+      <li><time>08:00</time><p>호텔 조식, 짐 정리</p></li>
+      <li><time>09:00</time><p>즈엉동 시장(현지 재래시장) 구경<small>새벽부터 열리고 9시 전이 가장 활기찹니다. 해산물, 열대과일, 말린 생선을 볼 수 있어요. 비린내와 인파가 있으니 아기는 유모차나 아기띠로.</small></p></li>
+      <li><time>11:00</time><p>점심: 로컬 쌀국수 또는 분꾸어이<small>아래 맛집 목록 참고</small></p></li>
+      <li><time>12:30</time><p>승합차로 뉴월드 리조트 이동 (약 30분)<small>체크인은 15시입니다. 짐을 먼저 맡기고 해변이나 풀장에서 쉬세요. 아기 낮잠은 도착 후 방에서.</small></p></li>
+      <li><time>15:00</time><p>체크인, 풀빌라 적응, 켐 비치 산책</p></li>
+      <li><time>18:30</time><p>저녁: 리조트 정문 맞은편 로컬 식당가</p></li>
+    </ul>
+    <div class="note tip"><b>팁:</b> 뉴월드는 부지가 넓어 전동 버기를 불러서 이동합니다. 피크 시간대에는 대기가 길 수 있으니 식사 전에 미리 호출하세요.</div>
+  </article>
+
+  <article class="day" id="d3">
+    <div class="day-head"><span class="date">12/24 (목)</span><h3>해변 휴식, 선셋타운 크리스마스이브</h3></div>
+    <span class="stay">숙박 뉴월드 푸꾸옥</span>
+    <ul class="tl">
+      <li><time>08:00</time><p>조식 후 켐 비치와 풀장<small>건기라 바다가 잔잔합니다. 낮 12~14시는 자외선이 강하니 그늘로.</small></p></li>
+      <li><time>10:00</time><p>안터이 시장 짧게 구경 (선택)<small>남부 항구 근처 재래시장, 7:00~17:30 운영. 관광객이 적은 편이라 취향에 맞습니다.</small></p></li>
+      <li><time>12:00</time><p>점심 후 낮잠 (아기와 어르신 휴식)</p></li>
+      <li><time>15:30</time><p>선셋타운으로 이동 (택시로 약 14분)</p></li>
+      <li><time>16:30</time><p>선셋타운 산책, 일몰 감상<small>도로가 잘 포장되어 유모차가 다닐 만합니다. 다만 아기의자, 수유실, 기저귀 교환대, 유모차 대여는 없다고 하니 챙겨가세요.</small></p></li>
+      <li><time>18:30</time><p>저녁 식사 후 키스 오브 더 씨 공연</p></li>
+      <li><time>20:30</time><p>숙소 복귀</p></li>
+    </ul>
+    <div class="note warn"><b>예약:</b> 12월 연말은 최성수기입니다. 선셋타운 식당과 공연은 미리 예약하고, 공연 시간표와 이용 조건(리조트 로비 안면 등록이 필요하다는 후기가 있음)을 숙소에서 확인하세요.</div>
+  </article>
+
+  <article class="day" id="d4">
+    <div class="day-head"><span class="date">12/25 (금)</span><h3>선택의 날: 케이블카 또는 로컬 어촌</h3></div>
+    <span class="stay">숙박 뉴월드 푸꾸옥</span>
+    <ul class="tl">
+      <li><time>08:00</time><p>조식</p></li>
+      <li><time>09:30</time><p>아래 옵션 A 혼똔섬 케이블카 또는 옵션 B 함닌 어촌마을 중 선택<small>옵션 설명은 아래 "옵션" 참고. 둘 다 오전에 다녀오고 점심 전에 돌아오는 구성입니다.</small></p></li>
+      <li><time>13:00</time><p>점심과 낮잠</p></li>
+      <li><time>15:30</time><p>풀빌라 개인 풀에서 아기 물놀이<small>8명이 풀빌라를 나눠 쓰니 어른들이 번갈아 마사지를 다녀오기 좋습니다. 정문 맞은편에 마사지 가게가 있습니다.</small></p></li>
+      <li><time>18:30</time><p>마지막 저녁: 해산물 또는 리조트 레스토랑</p></li>
+    </ul>
+  </article>
+
+  <article class="day" id="d5">
+    <div class="day-head"><span class="date">12/26 (토)</span><h3>느긋한 마무리, 23:15 심야 비행</h3></div>
+    <span class="stay">체크아웃 12:00</span>
+    <ul class="tl">
+      <li><time>08:00</time><p>조식, 마지막 해변</p></li>
+      <li><time>11:30</time><p>짐 정리, 체크아웃<small>공항 출발까지 7시간 이상 비니 레이트 체크아웃(추가 요금 가능)이 되는지 전날 프런트에 문의하세요. 안 되면 짐을 맡기고 풀장·샤워 시설을 쓸 수 있는지 확인하세요.</small></p></li>
+      <li><time>12:30</time><p>점심, 선물 쇼핑<small>후추, 피시소스, 망고, 말린 과일. 액젓은 위탁 수하물에 넣을 때 3중 밀봉하고 진공 포장을 요청하세요.</small></p></li>
+      <li><time>15:00</time><p>마지막 자유시간<small>어른들은 번갈아 마사지, 아기는 낮잠. 안터이 시장은 17:30까지 열려 있어 가볍게 들를 수 있습니다.</small></p></li><li><time>17:30</time><p>이른 저녁 식사</p></li><li><time>18:30</time><p>샤워, 아기 목욕·수유 후 짐 싣기<small>23:15 비행이라 기내에서 아기가 잘 수 있도록 미리 씻기고 먹이세요.</small></p></li>
+      <li><time>19:30</time><p>승합차로 공항 출발 (약 25분 거리)<small>출발 3시간 전인 20:15쯤 도착이 목표입니다. 연말 성수기라 수속이 붐빌 수 있습니다.</small></p></li><li><time>23:15</time><p>푸꾸옥 출발 (제주항공)</p></li>
+      <li><time>12/27 새벽</time><p>인천 도착</p></li>
+    </ul>
+  </article>
+</section>
+
+<section id="options">
+  <h2>추천 옵션</h2>
+  <p class="sub">12/25와 반나절 자유시간에 끼워 넣을 수 있는 선택지입니다.</p>
+  <div class="cards">
+    <div class="card"><span class="tag">A</span><h3>혼똔섬 해상 케이블카</h3>
+      <p>기네스북에 오른 7.9km 해상 케이블카로 남부 경치를 보는 코스입니다. 한낮은 더우니 오전에 타고, 일정을 4시간 안쪽으로 짜면 3대 가족에게 무리가 적습니다.</p>
+      <p><span class="tag baby">아기</span>케이블카는 흔들림이 적고 안정적이라는 평이 있으나 통풍이 제한적이라 더울 수 있어요. 표는 미리 구매하고, 워터파크는 생략해도 충분합니다.</p></div>
+    <div class="card"><span class="tag local">현지 체험</span><h3>B. 함닌 어촌마을</h3>
+      <p>동쪽 해안의 어촌마을로 아침 시장에서 게와 해산물을 파는 곳입니다. 관광지 느낌이 약해 현지 분위기를 좋아하시면 잘 맞습니다. 시장은 오전에 가야 활기가 있고, 남부 숙소에서는 차로 한 시간 가까이 걸려 보입니다(거리는 출발 전 지도로 확인).</p></div>
+    <div class="card"><span class="tag local">현지 체험</span><h3>C. 안터이 시장 + 해변 어촌</h3>
+      <p>숙소에서 가까운 남부 항구 시장입니다. 12/24 오전에 잠깐 들르는 방법이 가장 부담이 적습니다.</p></div>
+    <div class="card"><span class="tag">D</span><h3>북부 빈원더스·사파리</h3>
+      <p>테마파크와 사파리가 모여 있어 아이가 큰 가족에게 인기입니다. 16개월 아기와 어르신에게는 이동이 길고 하루가 통째로 필요하니 이번 일정에서는 권하지 않습니다.</p></div>
+    <div class="card"><span class="tag">E</span><h3>즈엉동 야시장 (저녁)</h3>
+      <p>오후 5시 무렵부터 문을 여는 관광형 야시장입니다. 숙소에서 멀어서 아기가 있다면 12/23 저녁 대신 선셋타운이 더 편합니다. 가시면 가격을 먼저 확인하고 총액을 물어보세요.</p>
+      <p>참고 가격: 구운 오징어 중간 크기 12만~18만 동, 랍스터 100g당 18만~25만 동.</p></div>
+    <div class="card"><span class="tag">F</span><h3>휴식 중심 (옵션 없음)</h3>
+      <p>뉴월드는 전 객실이 풀빌라이고 전용 해변이 있어 리조트 안에서만 보내도 충분합니다. 아기가 피곤해하면 12/25를 통째로 쉬는 날로 바꾸세요.</p></div>
+  </div>
+</section>
+
+<section id="food">
+  <h2>음식점 추천</h2>
+  <p class="sub">가리는 음식이 없다고 하셔서 현지식을 중심에 두었고, 한식은 비상용으로만 넣었습니다. 영업시간과 가격은 바뀔 수 있으니 방문 전 지도 앱에서 확인하세요. 대부분 현금(동)만 받는 곳이 많습니다.</p>
+
+  <div class="rest">
+    <h3>현지식, 가성비</h3>
+    <div class="item"><span class="tag local">로컬</span><b>분꾸어이 껜자이 (즈엉동)</b><p>오징어·새우 어묵이 들어간 푸꾸옥 특산 쌀국수입니다. 한 그릇 3,500원 안팎. 소스 바에서 소금, 설탕, 깔라만시, 고추를 섞어 어묵을 찍어 먹습니다. 12/23 시장 점심으로 좋아요.</p></div>
+    <div class="item"><span class="tag local">로컬</span><b>오케이 비스트로 (소나시 야시장)</b><p>소고기 쌀국수, 분짜, 새우튀김이 대표 메뉴입니다. 구글 평점 4.7.</p></div>
+  </div>
+
+  <div class="rest">
+    <h3>해산물</h3>
+    <div class="item"><b>라커이 Ra Khơi (즈엉동 야시장 근처)</b><p>갈릭버터 부채새우와 바삭한 해산물 볶음밥으로 유명한 대형 식당입니다. 8명이 앉기에 자리가 넓은 편입니다.</p></div>
+    <div class="item"><b>신차오 씨푸드</b><p>일몰이 지는 해변가 해산물 식당으로 소개됩니다. 12/24 이전에 일정이 맞으면 후보로 두세요.</p></div>
+  </div>
+
+  <div class="rest">
+    <h3>한식 (어르신 컨디션이 안 좋을 때)</h3>
+    <div class="item"><b>수라 (선셋타운)</b><p>삼겹살, 김치찌개, 고등어구이. 12/24 선셋타운 저녁 후보입니다.</p></div>
+    <div class="item"><b>식객 (소나시 야시장 모조호텔 2층)</b><p>한국식 고기와 한식 전문점. 평점 4.8입니다. 위치가 중부라 12/23 점심 이동 중에는 어렵습니다.</p></div>
+  </div>
+
+  <div class="note tip"><b>뉴월드 식사:</b> 객실에 주방이 있어도 실제 조리는 어렵고 외부 음식과 주류 반입이 제한됩니다. 리조트 정문 맞은편의 로컬 식당, 편의점, 마사지 가게를 활용하세요.</div>
+  <div class="note tip" style="margin-top:10px"><b>꼭 맛볼 것:</b> 분냠(분 냠), 청어 샐러드, 모닝글로리 볶음, 가리비 치즈구이, 열대과일(망고). 선물로는 푸꾸옥 후추와 피시소스.</div>
+</section>
+
+<section id="prep">
+  <h2>준비와 확인 목록</h2>
+  <div class="cols">
+    <div class="card"><h3>지금 예약·확인</h3>
+      <ul class="check">
+        <li>파미아나에 늦은 체크인, 공항 픽업 문의</li>
+        <li>8인 승합차(16인승) 이동 예약: 공항↔숙소, 12/23 이동, 선셋타운 왕복</li>
+        <li>뉴월드 공항 셔틀(사전 예약 필요) 이용 여부 확인</li>
+        <li>선셋타운 식당, 공연, 케이블카 표 사전 구매</li>
+        <li>12/26 레이트 체크아웃 가능 여부 문의</li>
+        <li>베트남 입국 서류, 환전(동), 데이터/eSIM</li><li>제주항공 유아 동반 규정(24개월 미만 좌석, 유모차 탑승 방법) 확인</li>
+      </ul></div>
+    <div class="card"><h3>아기 짐</h3>
+      <ul class="check">
+        <li>휴대용 카시트와 접이식 유모차 (현지 차량에 카시트가 없는 경우가 많음)</li>
+        <li>아기띠 (시장과 계단에 유용)</li>
+        <li>분유, 이유식, 간식, 보온병</li>
+        <li>수영 기저귀, 아기 선크림, 모자, 래시가드</li>
+        <li>모기 기피제 (자연형 리조트라 벌레가 약간 있음)</li>
+        <li>상비약과 체온계 (복용 약은 의사와 상의)</li>
+      </ul></div>
+    <div class="card"><h3>12월 푸꾸옥 참고</h3>
+      <ul class="check">
+        <li>한낮(12~14시) 자외선이 강하니 오전·오후 4시 이후에 활동</li>
+        <li>여름옷에 얇은 겉옷 한 벌(저녁과 비행기 안)</li>
+        <li>환전 후 현금 넉넉히: 시장과 노점은 현금 위주</li>
+        <li>연말 최성수기라 식당과 교통 대기 시간을 넉넉히</li>
+      </ul></div>
+  </div>
+</section>
+
+<footer>
+  <p>이 계획서는 웹에서 찾은 정보를 정리한 기본안입니다. 비행 시간, 영업시간, 입장권 가격, 공연 시간은 출발 전에 공식 채널에서 다시 확인해 주세요.</p>
+  <p>참고 자료</p>
+  <ul>
+    <li><a href="https://vietnamguide.co.kr/place/%EB%89%B4-%EC%9B%94%EB%93%9C-%ED%91%B8%EA%BE%B8%EC%98%A5-%EB%A6%AC%EC%A1%B0%ED%8A%B8/">뉴월드 푸꾸옥 리조트 정보 (vietnamguide)</a></li>
+    <li><a href="https://tourvis.com/hotel/hotels/86421">파미아나 리조트 & 스파 정보 (투어비스)</a></li>
+    <li><a href="https://phuquocislandguide.com/things-to-do/local-markets/">푸꾸옥 로컬 시장 (Phu Quoc Island Guide)</a></li>
+    <li><a href="https://www.tripstore.kr/blog/%ED%91%B8%EA%BE%B8%EC%98%A5-%EC%A4%91%EB%B6%80-%EB%A7%9B%EC%A7%91-%EC%A6%88%EC%97%89%EB%8F%99-%EC%95%BC%EC%8B%9C%EC%9E%A5-%EB%A1%9C%EC%BB%AC-%EA%B0%80%EC%84%B1%EB%B9%84">푸꾸옥 중부 맛집 (트립스토어)</a></li>
+    <li><a href="https://mom-mom.net/travel/places/665040126f085175300f5199">푸꾸옥 선셋타운 (mom-mom)</a></li>
+    <li><a href="https://www.tripstore.kr/blog/12%EC%9B%94-%ED%91%B8%EA%BE%B8%EC%98%A5-%EC%97%AC%ED%96%89-%EB%82%A0%EC%94%A8%EC%99%80-3%EB%B0%95-4%EC%9D%BC-%ED%9E%90%EB%A7%81-%EC%BD%94%EC%8A%A4-%EC%B6%94%EC%B2%9C">12월 푸꾸옥 날씨와 코스 (트립스토어)</a></li>
+  </ul>
+</footer>
+
+</div>
+</body>
+</html>
