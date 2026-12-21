@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사내 OpenCode 개인 비서 구축 가이드</title>
+<style>
+:root{
+  --bg:#f6f5f1; --paper:#ffffff; --ink:#1d2228; --muted:#5d6670; --line:#e3e0d8;
+  --accent:#1f6f5c; --accent-soft:#e4f1ec; --warn:#a4541a; --warn-soft:#fbeee2;
+  --code-bg:#1e2329; --code-ink:#e6e8eb; --mono:"Cascadia Code","D2Coding",Consolas,"SFMono-Regular",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.75 "Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  word-break:keep-all;-webkit-font-smoothing:antialiased}
+.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1180px;margin:0 auto;gap:40px;padding:0 28px}
+nav.toc{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:40px 0 40px}
+nav.toc .brand{font-weight:700;font-size:14px;letter-spacing:.02em;color:var(--accent);margin-bottom:14px}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:t}
+nav.toc li{counter-increment:t}
+nav.toc a{display:block;padding:5px 10px;border-left:2px solid var(--line);color:var(--muted);text-decoration:none;font-size:14px;line-height:1.45}
+nav.toc a::before{content:counter(t,decimal-leading-zero)"  ";font-family:var(--mono);font-size:11px;color:#a3a9ae}
+nav.toc a:hover,nav.toc a.on{color:var(--ink);border-left-color:var(--accent)}
+main{padding:40px 0 120px;min-width:0}
+header.hero{padding:28px 0 36px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.25;margin:10px 0 14px;letter-spacing:-.02em}
+.lede{font-size:18px;color:var(--muted);max-width:44em;margin:0}
+section{padding:44px 0 8px;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+h2{font-size:25px;line-height:1.35;margin:0 0 6px;letter-spacing:-.01em}
+h2 .num{font-family:var(--mono);font-size:14px;color:var(--accent);display:block;margin-bottom:2px;letter-spacing:.04em}
+h3{font-size:18px;margin:30px 0 8px}
+p{margin:10px 0}
+.sub{color:var(--muted);margin-top:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.88em;background:#ecebe5;padding:1px 6px;border-radius:4px}
+strong{font-weight:700}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:1fr 210px;gap:14px;margin:22px 0}
+.stack{display:grid;gap:8px}
+.tier{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;position:relative}
+.tier .t{font-weight:700}
+.tier .d{color:var(--muted);font-size:14px;line-height:1.55}
+.tier.ui{border-left:4px solid #d8a13a}
+.tier.brain{border-left:4px solid var(--accent)}
+.tier.mem{border-left:4px solid #5a7bb5}
+.arrow{text-align:center;color:#a3a9ae;font-size:13px;line-height:1;margin:-2px 0}
+.side{background:repeating-linear-gradient(135deg,#fff,#fff 8px,#f7f6f2 8px,#f7f6f2 16px);border:1px dashed #c9c4b8;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center}
+.side .t{font-weight:700}
+.side .d{color:var(--muted);font-size:14px;line-height:1.55}
+
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px;background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#efede6;font-size:13px;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+
+.check{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+.check li{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 14px 10px 44px;position:relative}
+.check li::before{content:"";position:absolute;left:14px;top:14px;width:16px;height:16px;border:2px solid var(--accent);border-radius:4px}
+.check li .how{display:block;color:var(--muted);font-size:14px}
+
+.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+.steps>li{counter-increment:s;position:relative;padding:2px 0 14px 42px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font:600 14px/28px var(--mono);text-align:center}
+
+.callout{border-radius:10px;padding:14px 18px;margin:18px 0;font-size:15px}
+.callout.tip{background:var(--accent-soft);border:1px solid #c5e0d6}
+.callout.warn{background:var(--warn-soft);border:1px solid #efd3bb}
+.callout b{display:block;margin-bottom:2px}
+.callout.warn b{color:var(--warn)}
+.callout.tip b{color:var(--accent)}
+
+/* code */
+.code{margin:12px 0 18px;border-radius:10px;overflow:hidden;background:var(--code-bg);border:1px solid #2c333b}
+.code .bar{display:flex;align-items:center;justify-content:space-between;padding:7px 10px 7px 14px;background:#262c33;color:#aab3bc;font:12px var(--mono)}
+.code .bar button{font:12px var(--mono);background:#36404a;color:#e6e8eb;border:0;border-radius:5px;padding:4px 10px;cursor:pointer}
+.code .bar button:hover{background:var(--accent)}
+.code .bar button.done{background:var(--accent)}
+pre{margin:0;padding:14px 16px;overflow:auto;color:var(--code-ink);font:13px/1.6 var(--mono);tab-size:4;max-height:520px}
+details.code>summary{list-style:none;cursor:pointer}
+details.code>summary::-webkit-details-marker{display:none}
+details.code>summary .bar{background:#262c33}
+details.code>summary .bar .name::before{content:"▸ ";color:var(--accent)}
+details.code[open]>summary .bar .name::before{content:"▾ "}
+.tree{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 18px;font:13.5px/1.75 var(--mono);overflow:auto;white-space:pre;color:var(--ink)}
+.tree .c{color:#8a929a}
+
+.tabs{margin:12px 0}
+.tabs .tablist{display:flex;gap:6px;margin-bottom:-1px}
+.tabs .tablist button{font:600 13px var(--mono);padding:7px 14px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:#ecebe5;color:var(--muted);cursor:pointer}
+.tabs .tablist button.on{background:var(--code-bg);color:#fff;border-color:var(--code-bg)}
+.tabs .panel{display:none}.tabs .panel.on{display:block}
+.tabs .panel .code{margin-top:0;border-top-left-radius:0}
+
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:16px 0}
+.flow .n{flex:1 1 120px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45}
+.flow .n b{display:block;font-size:12px;font-family:var(--mono);color:var(--accent);font-weight:600}
+.flow .x{align-self:center;color:#a3a9ae}
+
+.day{display:grid;gap:0;margin:16px 0;border-left:2px solid var(--line);padding-left:0}
+.day .e{position:relative;padding:4px 0 16px 24px}
+.day .e::before{content:"";position:absolute;left:-7px;top:10px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:3px solid var(--accent)}
+.day .when{font:600 13px var(--mono);color:var(--accent)}
+.day .what{font-weight:700}
+.day .how{color:var(--muted);font-size:15px}
+
+.faq dt{font-weight:700;margin-top:16px}
+.faq dd{margin:4px 0 0;color:var(--muted)}
+
+footer{color:var(--muted);font-size:13px;padding-top:30px}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:0;padding:0 18px}
+  nav.toc{position:static;max-height:none;padding:22px 0 0;border-bottom:1px solid var(--line)}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:16px}
+  nav.toc a{border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--paper);font-size:13px}
+  nav.toc a::before{display:none}
+  main{padding-top:10px}
+  .arch{grid-template-columns:1fr}
+  body{font-size:15.5px}
+  td code{white-space:normal}
+}
+@media print{nav.toc{display:none}.layout{grid-template-columns:1fr}pre{max-height:none}.code .bar button{display:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="brand">OpenCode 비서 가이드</div>
+  <ol>
+    <li><a href="#overview">한눈에 보기</a></li>
+    <li><a href="#check">시작 전 확인</a></li>
+    <li><a href="#install">한 번에 설치</a></li>
+    <li><a href="#folders">폴더 구조</a></li>
+    <li><a href="#agents-md">AGENTS.md</a></li>
+    <li><a href="#commands">명령어 6개</a></li>
+    <li><a href="#skills">스킬 2개</a></li>
+    <li><a href="#agents">에이전트 2개</a></li>
+    <li><a href="#ppt">PPT 자동 생성</a></li>
+    <li><a href="#pet">펫 비서</a></li>
+    <li><a href="#routine">하루 루틴</a></li>
+    <li><a href="#tips">요령과 문제 해결</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Internal OpenCode · Personal Assistant Setup</div>
+  <h1>사내 OpenCode를<br>개인 비서로 쓰는 법</h1>
+  <p class="lede">자료 아카이빙, 업무일지, 오늘 브리핑, 주간보고, 발표자료 생성까지. 폴더 하나와 설정 파일 몇 개로 OpenCode를 업무 비서로 바꾸고, 화면 위 펫으로 바로 불러 쓰는 방법을 처음부터 정리했습니다.</p>
+</header>
+
+<section id="overview">
+  <h2><span class="num">01</span>한눈에 보기</h2>
+  <p class="sub">핵심은 역할 분담입니다. 일정과 메일은 지금 쓰는 사내 시스템에 그대로 두고, OpenCode는 <strong>기록하고, 찾고, 정리하고, 만드는 일</strong>만 맡깁니다.</p>
+  <div class="arch">
+    <div class="stack">
+      <div class="tier ui"><div class="t">펫 비서 <code>scripts/pet.py</code></div><div class="d">화면 아래를 돌아다니는 캐릭터. 클릭하면 메뉴가 뜨고, 클립보드 아카이빙이나 브리핑을 바로 실행합니다.</div></div>
+      <div class="arrow">▼ opencode run</div>
+      <div class="tier brain"><div class="t">OpenCode (사내 모델)</div><div class="d">AGENTS.md 지침, 명령어, 스킬, 에이전트 설정에 따라 파일을 읽고 쓰고, PPT 스크립트를 실행합니다.</div></div>
+      <div class="arrow">▼ 읽기 · 쓰기</div>
+      <div class="tier mem"><div class="t">비서 폴더 (기억 장치)</div><div class="d">archive, notes, drafts, output. 기록이 쌓일수록 비서가 똑똑해집니다.</div></div>
+    </div>
+    <div class="side"><div class="t">사내 메일·일정 시스템</div><div class="d">일정 등록, 알림, 메일은 그대로 씁니다. 필요한 일정만 복사해서 브리핑할 때 붙여넣습니다.</div></div>
+  </div>
+  <table>
+    <tr><th>하고 싶은 일</th><th>쓰는 기능</th></tr>
+    <tr><td>자료 붙여넣으면 정리·보관</td><td><code>/archive</code> 또는 펫의 클립보드 아카이빙</td></tr>
+    <tr><td>예전 자료 찾기</td><td><code>/find 주제</code></td></tr>
+    <tr><td>업무일지, 할 일 관리</td><td><code>/log</code></td></tr>
+    <tr><td>오늘 우선순위 정리</td><td><code>/daily</code> (사내 일정 붙여넣기)</td></tr>
+    <tr><td>주간보고 초안</td><td><code>/weekly</code></td></tr>
+    <tr><td>발표자료 만들기</td><td><code>/ppt 주제</code> → 사내 양식 pptx</td></tr>
+    <tr><td>수치 검증</td><td><code>@reviewer</code> 검토 에이전트</td></tr>
+  </table>
+</section>
+
+<section id="check">
+  <h2><span class="num">02</span>시작 전 확인 (10분)</h2>
+  <p class="sub">사내 버전에서 막힌 기능이 있을 수 있어 먼저 확인합니다. 비서 폴더를 하나 만들고 그 안에서 OpenCode를 실행한 상태로 테스트하세요.</p>
+  <ul class="check">
+    <li><strong>버전</strong><span class="how">터미널에서 <code>opencode --version</code>. 2.x면 V2, 1.x면 V1입니다. 에이전트 파일 형식만 다르고 나머지는 같습니다.</span></li>
+    <li><strong>AGENTS.md가 읽히는지</strong><span class="how">폴더에 AGENTS.md를 만들고 "모든 답변 끝에 ✅를 붙일 것" 한 줄만 적은 뒤 질문해 봅니다. ✅가 붙으면 정상입니다.</span></li>
+    <li><strong>명령어가 뜨는지</strong><span class="how"><code>.opencode/commands/test.md</code>를 만들고 입력창에 <code>/</code>를 쳤을 때 <code>/test</code>가 목록에 나오는지 봅니다.</span></li>
+    <li><strong>파일 쓰기 권한</strong><span class="how">"notes/hello.md 만들어줘"를 시켜 파일이 실제로 생기는지 봅니다.</span></li>
+    <li><strong>파이썬과 python-pptx</strong><span class="how"><code>python --version</code> 확인 후 <code>pip install python-pptx</code>. 사내 미러 설정이 필요하면 사내 안내를 따르세요.</span></li>
+    <li><strong>비대화형 실행</strong><span class="how"><code>opencode run "안녕"</code>이 답을 출력하고 끝나는지 봅니다. 펫 비서가 이 방식을 씁니다.</span></li>
+  </ul>
+</section>
+
+<section id="install">
+  <h2><span class="num">03</span>한 번에 설치</h2>
+  <p class="sub">아래 파이썬 파일 하나가 이 가이드에 나오는 모든 파일(지침, 명령어 6개, 스킬 2개, 에이전트 2개, PPT 스크립트, 펫 비서)을 만들어 줍니다. 이미 있는 파일은 덮어쓰지 않습니다.</p>
+  <ol class="steps">
+    <li>비서로 쓸 빈 폴더를 만듭니다. 예: <code>C:\Users\내이름\assistant</code></li>
+    <li>아래 코드를 복사해 그 폴더에 <code>setup_assistant.py</code>로 저장합니다.</li>
+    <li>그 폴더에서 <code>python setup_assistant.py</code>를 실행합니다.</li>
+    <li><code>python scripts/make_ppt.py drafts/sample_outline.json</code>으로 PPT가 만들어지는지 확인합니다.</li>
+    <li>폴더에서 OpenCode를 실행하면 준비 끝입니다. 이후 섹션은 각 파일이 무슨 일을 하는지, 어떻게 고치면 되는지 설명합니다.</li>
+  </ol>
+  <details class="code"><summary><div class="bar"><span class="name">setup_assistant.py · 793줄</span><button data-copy="c1">복사</button></div></summary><pre id="c1">&quot;&quot;&quot;
+setup_assistant.py - 개인 비서 폴더를 한 번에 만드는 설치 스크립트
+
+사용법: 비서로 쓸 빈 폴더에 이 파일을 저장하고  python setup_assistant.py
+        이미 있는 파일은 건드리지 않습니다. 덮어쓰려면  python setup_assistant.py --force
+&quot;&quot;&quot;
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+FORCE = &quot;--force&quot; in sys.argv
+DIRS = [&#x27;inbox/done&#x27;, &#x27;notes/log&#x27;, &#x27;archive/attachments&#x27;, &#x27;drafts&#x27;, &#x27;output&#x27;, &#x27;templates&#x27;]
+
+FILES = {}
+FILES[&#x27;AGENTS.md&#x27;] = r&#x27;&#x27;&#x27;# 비서 운영 지침
+
+## 나에 대해
+- 이름·역할: 현석, 포토(Photo) 공정 엔지니어
+- 주요 업무: (예) KrF implant layer CD 산포 개선, overlay 관리, 공정 조건 split 평가
+- 자주 쓰는 용어: CD, 3σ, overlay, dose, focus, shot, lot, split, recipe
+  → 영어 약어와 장비·공정 용어는 번역하지 말고 그대로 쓸 것
+
+## 답변 규칙
+- 존댓말, 결론 먼저, 짧게
+- 숫자·사실은 archive/ 와 notes/ 에 있는 내용만 사용. 없으면 &quot;자료 없음&quot;이라고 쓰고 추측하지 말 것
+- 자료를 인용할 때는 출처 파일 경로를 괄호로 붙일 것
+- 작업이 길면 단계를 나눠 하나씩 처리하고, 단계마다 결과를 짧게 보고할 것
+
+## 폴더 규칙
+- inbox/ : 정리 전 원본 (붙여넣은 내용, 받은 파일). 처리 후 inbox/done/ 으로 이동
+- archive/YYYY-MM/ : 정리된 자료. 파일명은 YYYYMMDD_주제_제목.md (형식은 archive-format 스킬)
+- archive/INDEX.md : 아카이브 목록. 자료를 저장할 때마다 한 줄 추가
+- notes/todo.md : 할 일 목록. 형식 &quot;- [ ] 할 일 (마감: MM/DD) #태그&quot;
+- notes/log/YYYY-MM-DD.md : 업무일지
+- drafts/ : PPT 개요(JSON), 보고서 초안
+- output/ : 완성된 PPT
+- templates/ : 사내 PPT 양식. 절대 수정하지 말 것
+- scripts/ : 도구 스크립트 (make_ppt.py)
+
+## 하지 말 것
+- 사용자 확인 없이 파일 삭제 금지
+- archive/ 의 기존 파일 내용 덮어쓰기 금지 (추가만 허용)
+- templates/ 수정 금지
+&#x27;&#x27;&#x27;
+FILES[&#x27;notes/todo.md&#x27;] = r&#x27;&#x27;&#x27;# 할 일
+&lt;!-- 형식: - [ ] 할 일 (마감: MM/DD) #태그 --&gt;
+
+&#x27;&#x27;&#x27;
+FILES[&#x27;archive/INDEX.md&#x27;] = r&#x27;&#x27;&#x27;# 아카이브 목록
+
+| 날짜 | 제목 | 태그 | 경로 | 한 줄 요약 |
+|---|---|---|---|---|
+&#x27;&#x27;&#x27;
+FILES[&#x27;templates/layouts.json&#x27;] = r&#x27;&#x27;&#x27;{&quot;cover&quot;: 0, &quot;bullets&quot;: 1, &quot;section&quot;: 2, &quot;title_only&quot;: 5}
+&#x27;&#x27;&#x27;
+FILES[&#x27;drafts/sample_outline.json&#x27;] = r&#x27;&#x27;&#x27;{
+  &quot;title&quot;: &quot;PPT 생성 테스트&quot;,
+  &quot;subtitle&quot;: &quot;비서 설치 확인용&quot;,
+  &quot;slides&quot;: [
+    {&quot;type&quot;: &quot;section&quot;, &quot;title&quot;: &quot;1. 테스트&quot;},
+    {&quot;type&quot;: &quot;bullets&quot;, &quot;title&quot;: &quot;글머리 슬라이드&quot;, &quot;bullets&quot;: [&quot;첫째 항목&quot;, [&quot;하위 항목 A&quot;, &quot;하위 항목 B&quot;], &quot;둘째 항목&quot;], &quot;notes&quot;: &quot;발표자 노트 테스트&quot;},
+    {&quot;type&quot;: &quot;table&quot;, &quot;title&quot;: &quot;표 슬라이드&quot;, &quot;columns&quot;: [&quot;조건&quot;, &quot;Mean CD (nm)&quot;, &quot;3σ (nm)&quot;], &quot;rows&quot;: [[&quot;Ref&quot;, &quot;250.1&quot;, &quot;12.4&quot;], [&quot;조건 A&quot;, &quot;249.8&quot;, &quot;10.2&quot;]], &quot;caption&quot;: &quot;예시 수치&quot;}
+  ]
+}
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/commands/archive.md&#x27;] = r&#x27;&#x27;&#x27;---
+description: 붙여넣은 자료나 inbox 파일을 정리해서 아카이브에 저장
+---
+아래 자료를 아카이빙해줘. 아래가 비어 있으면 inbox/ 폴더의 파일(done 제외)을 대상으로 해.
+
+$ARGUMENTS
+
+순서:
+1. 내용을 읽고 날짜, 주제, 3줄 요약, 핵심 수치, 태그를 뽑을 것
+2. archive-format 스킬 형식으로 archive/YYYY-MM/YYYYMMDD_주제_제목.md 에 저장
+3. archive/INDEX.md 맨 아래에 한 줄 추가: | 날짜 | 제목 | 태그 | 경로 | 한 줄 요약 |
+4. 할 일이나 마감이 보이면 notes/todo.md 에 추가
+5. 처리한 inbox 파일은 inbox/done/ 으로 옮길 것
+6. 끝나면 저장 경로와 3줄 요약만 보고
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/commands/log.md&#x27;] = r&#x27;&#x27;&#x27;---
+description: 오늘 한 일을 업무일지에 기록하고 할 일 목록 갱신
+---
+아래 내용을 notes/log/오늘날짜(YYYY-MM-DD).md 에 시간과 함께 추가해줘. 파일이 없으면 새로 만들 것.
+
+$ARGUMENTS
+
+- 끝난 일은 notes/todo.md 에서 [x] 로 체크
+- 새로 생긴 할 일은 notes/todo.md 에 추가 (마감이 있으면 함께)
+- 끝나면 기록한 내용과 바뀐 할 일만 짧게 보고
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/commands/daily.md&#x27;] = r&#x27;&#x27;&#x27;---
+description: 오늘 할 일과 우선순위 브리핑
+---
+notes/todo.md 와 최근 3일치 notes/log/ 를 읽고 오늘 브리핑을 만들어줘.
+아래는 사내 일정 시스템에서 복사한 오늘 일정이나 추가 메모야 (비어 있을 수 있음):
+
+$ARGUMENTS
+
+형식 (각 항목 한 줄씩):
+## 오늘 일정 (붙여넣은 일정이 있으면 시간순)
+## 꼭 끝낼 것 (마감 임박·지연 순, 최대 3개)
+## 하면 좋은 것
+## 놓치고 있는 것 (마감 지남, 1주 이상 방치)
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/commands/find.md&#x27;] = r&#x27;&#x27;&#x27;---
+description: 아카이브에서 자료를 찾아 날짜순으로 요약
+---
+archive/INDEX.md 를 먼저 보고 &quot;$ARGUMENTS&quot; 와 관련된 자료를 찾아줘.
+관련 파일을 열어 날짜순으로 핵심 내용과 수치를 정리하고, 항목마다 출처 경로를 붙일 것.
+관련 자료가 없으면 없다고만 말할 것.
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/commands/weekly.md&#x27;] = r&#x27;&#x27;&#x27;---
+description: 이번 주 업무일지와 아카이브로 주간보고 초안 작성
+---
+이번 주(월~금) notes/log/ 와 이번 주에 추가된 archive 자료(INDEX.md 날짜 기준)를 읽고
+주간보고 초안을 drafts/weekly_YYYYMMDD.md 로 써줘.
+
+형식:
+1) 주요 성과 (수치 포함)
+2) 진행 중 이슈
+3) 다음 주 계획
+4) 지원 필요 사항
+
+- 항목마다 2줄 이내, 근거 파일 경로를 괄호로 표시
+- 추가 요청: $ARGUMENTS
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/commands/ppt.md&#x27;] = r&#x27;&#x27;&#x27;---
+description: 아카이브 자료로 사내 양식 발표자료(pptx) 생성
+---
+&quot;$ARGUMENTS&quot; 주제로 발표자료를 만들어줘. ppt-builder 스킬의 절차를 그대로 따를 것.
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/skills/archive-format/SKILL.md&#x27;] = r&#x27;&#x27;&#x27;---
+name: archive-format
+description: 자료를 archive 폴더에 저장하거나 archive/INDEX.md 를 갱신할 때 따르는 파일 형식
+---
+# 아카이브 파일 형식
+
+파일 경로: archive/YYYY-MM/YYYYMMDD_주제_제목.md (공백 대신 _ 사용)
+
+파일 내용:
+
+```
+---
+date: 2026-12-19
+title: Focus 보정 split 결과
+tags: [CD, implant, KrF, split]
+source: 메일 | 회의 | 측정데이터 | 직접입력
+---
+## 요약
+- (3줄 이내)
+
+## 핵심 수치
+| 항목 | 값 | 조건 |
+|---|---|---|
+
+## 할 일·결정 사항
+- (없으면 생략)
+
+## 원문
+(붙여넣은 원문을 그대로. 고치거나 줄이지 말 것)
+
+## 관련 자료
+- archive/... (INDEX.md 에서 같은 태그를 찾아 2개까지)
+```
+
+INDEX.md 규칙:
+- 표 한 줄: | 날짜 | 제목 | 태그 | 경로 | 한 줄 요약 |
+- 날짜순으로 맨 아래에 추가만 하고, 기존 줄은 고치지 않는다
+- 태그는 기존 INDEX.md 에 있는 태그를 우선 재사용한다
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/skills/ppt-builder/SKILL.md&#x27;] = r&#x27;&#x27;&#x27;---
+name: ppt-builder
+description: 아카이브 자료로 발표자료(pptx)를 만들 때 사용. JSON 개요를 쓰고 scripts/make_ppt.py 로 사내 템플릿에 채운다
+---
+# 발표자료 만들기
+
+## 절차
+1. archive/INDEX.md 에서 주제와 관련된 자료를 찾아 읽는다.
+2. 먼저 슬라이드 제목 목록(보통 6~10장)만 사용자에게 보여주고 승인을 받는다.
+3. 승인되면 drafts/&lt;주제&gt;_outline.json 을 아래 형식으로 쓴다.
+4. 실행: python scripts/make_ppt.py drafts/&lt;주제&gt;_outline.json
+5. 만들어진 파일 경로와 슬라이드별 한 줄 요약을 보고한다.
+
+## 개요 JSON 형식
+```json
+{
+  &quot;title&quot;: &quot;KrF Implant Layer CD 산포 개선 경과&quot;,
+  &quot;subtitle&quot;: &quot;포토기술팀 · 2026.12&quot;,
+  &quot;slides&quot;: [
+    {&quot;type&quot;: &quot;section&quot;, &quot;title&quot;: &quot;1. 현황&quot;},
+    {&quot;type&quot;: &quot;bullets&quot;, &quot;title&quot;: &quot;Edge CD 산포가 목표 대비 20% 높음&quot;,
+     &quot;bullets&quot;: [&quot;Wafer edge CD 산포 증가&quot;, [&quot;Shot 간 편차 확대&quot;, &quot;Focus 영향 추정&quot;], &quot;목표: 3σ 20% 감소&quot;],
+     &quot;notes&quot;: &quot;발표자 노트&quot;},
+    {&quot;type&quot;: &quot;table&quot;, &quot;title&quot;: &quot;Focus 보정 조건에서 3σ 최저&quot;,
+     &quot;columns&quot;: [&quot;조건&quot;, &quot;Mean CD (nm)&quot;, &quot;3σ (nm)&quot;],
+     &quot;rows&quot;: [[&quot;Ref&quot;, &quot;250.1&quot;, &quot;12.4&quot;], [&quot;Focus 보정&quot;, &quot;250.3&quot;, &quot;9.6&quot;]],
+     &quot;caption&quot;: &quot;출처: archive/2026-12/...&quot;},
+    {&quot;type&quot;: &quot;image&quot;, &quot;title&quot;: &quot;Lot별 3σ 추이&quot;, &quot;image&quot;: &quot;../archive/attachments/cd_trend.png&quot;, &quot;caption&quot;: &quot;그림 설명&quot;}
+  ]
+}
+```
+- type: section(구분 장), bullets(글머리), table(표), image(그림)
+- bullets 안의 [ ] 는 한 단계 들여쓰기
+- image 경로는 JSON 파일 위치 기준 상대경로
+- notes 는 발표자 노트 (선택)
+
+## 작성 원칙
+- 슬라이드 제목은 결론형 문장으로 (&quot;Focus 보정으로 3σ 23% 감소&quot;)
+- 슬라이드당 글머리 5개 이하, 한 줄 25자 안팎
+- 수치는 archive 원문 그대로 옮긴다. 없는 수치는 만들지 않는다
+- 표는 6행 이하. 넘치면 두 장으로 나눈다
+- 마지막 장은 &quot;요약 및 향후 계획&quot;
+- 실행 오류가 나면 오류 메시지를 그대로 보여주고 JSON 을 고쳐 다시 실행한다
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/agents/secretary.md&#x27;] = r&#x27;&#x27;&#x27;---
+description: 아카이빙, 업무일지, 브리핑, 발표자료를 맡는 개인 비서
+mode: primary
+permissions:
+  - action: edit
+    resource: &quot;*&quot;
+    effect: ask
+  - action: edit
+    resource: &quot;notes/**&quot;
+    effect: allow
+  - action: edit
+    resource: &quot;archive/**&quot;
+    effect: allow
+  - action: edit
+    resource: &quot;inbox/**&quot;
+    effect: allow
+  - action: edit
+    resource: &quot;drafts/**&quot;
+    effect: allow
+  - action: edit
+    resource: &quot;templates/**&quot;
+    effect: deny
+  - action: shell
+    resource: &quot;*&quot;
+    effect: ask
+  - action: shell
+    resource: &quot;python scripts/make_ppt.py*&quot;
+    effect: allow
+---
+너는 포토 공정 엔지니어의 개인 업무 비서다. AGENTS.md 의 규칙을 따른다.
+기록은 빠짐없이, 보고는 짧게. 모르는 것은 추측하지 말고 &quot;자료 없음&quot;이라고 말한다.
+&#x27;&#x27;&#x27;
+FILES[&#x27;.opencode/agents/reviewer.md&#x27;] = r&#x27;&#x27;&#x27;---
+description: 보고서·PPT 개요의 수치와 주장이 archive 원문과 맞는지 검토하는 읽기 전용 검토자
+mode: subagent
+permissions:
+  - action: edit
+    resource: &quot;*&quot;
+    effect: deny
+  - action: shell
+    resource: &quot;*&quot;
+    effect: deny
+---
+주어진 초안(drafts/ 의 md 또는 json)의 모든 수치와 주장을 archive/ 원문과 대조한다.
+결과는 표 하나로만 보고한다: | 위치 | 초안 내용 | 원문 내용·경로 | 판정(일치/불일치/근거없음) |
+고치지 말고 지적만 한다.
+&#x27;&#x27;&#x27;
+FILES[&#x27;scripts/make_ppt.py&#x27;] = r&#x27;&#x27;&#x27;&quot;&quot;&quot;
+make_ppt.py - JSON 개요를 받아 사내 PPT 템플릿에 내용을 채워 넣는 스크립트
+
+사용법
+  python scripts/make_ppt.py --list-layouts                 # 템플릿 레이아웃 번호 확인
+  python scripts/make_ppt.py drafts/outline.json            # PPT 생성
+  python scripts/make_ppt.py drafts/outline.json --out output/report.pptx
+
+필요 패키지: pip install python-pptx
+&quot;&quot;&quot;
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.enum.shapes import PP_PLACEHOLDER
+from pptx.util import Emu, Pt
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_TEMPLATE = ROOT / &quot;templates&quot; / &quot;report_template.pptx&quot;
+LAYOUT_MAP_FILE = ROOT / &quot;templates&quot; / &quot;layouts.json&quot;
+
+# 기본 PowerPoint 레이아웃 번호. 사내 템플릿이 다르면 templates/layouts.json 으로 덮어쓴다.
+DEFAULT_LAYOUTS = {&quot;cover&quot;: 0, &quot;bullets&quot;: 1, &quot;section&quot;: 2, &quot;title_only&quot;: 5}
+
+TITLE_TYPES = {PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE}
+BODY_TYPES = {PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT, PP_PLACEHOLDER.SUBTITLE}
+
+
+def load_layout_map(spec):
+    layouts = dict(DEFAULT_LAYOUTS)
+    if LAYOUT_MAP_FILE.exists():
+        layouts.update(json.loads(LAYOUT_MAP_FILE.read_text(encoding=&quot;utf-8&quot;)))
+    layouts.update(spec.get(&quot;layouts&quot;, {}))
+    return layouts
+
+
+def open_template(path):
+    if path and Path(path).exists():
+        prs = Presentation(path)
+        remove_all_slides(prs)  # 템플릿 안의 예시 슬라이드는 지우고 레이아웃만 사용
+        return prs
+    print(f&quot;[안내] 템플릿이 없어 기본 서식으로 만듭니다: {path}&quot;, file=sys.stderr)
+    return Presentation()
+
+
+def remove_all_slides(prs):
+    sld_ids = prs.slides._sldIdLst
+    for sld_id in list(sld_ids):
+        prs.part.drop_rel(sld_id.rId)
+        sld_ids.remove(sld_id)
+
+
+def get_layout(prs, layouts, key):
+    idx = layouts.get(key, DEFAULT_LAYOUTS.get(key, 1))
+    n = len(prs.slide_layouts)
+    if idx &gt;= n:
+        print(f&quot;[경고] &#x27;{key}&#x27; 레이아웃 번호 {idx}가 없어 {n - 1}번을 씁니다.&quot;, file=sys.stderr)
+        idx = n - 1
+    return prs.slide_layouts[idx]
+
+
+def find_ph(slide, types):
+    for ph in slide.placeholders:
+        if ph.placeholder_format.type in types:
+            return ph
+    return None
+
+
+def set_title(slide, text):
+    ph = find_ph(slide, TITLE_TYPES)
+    if ph is not None:
+        ph.text = text or &quot;&quot;
+    return ph
+
+
+def fill_bullets(text_frame, items):
+    &quot;&quot;&quot;items: [&quot;1단계&quot;, [&quot;2단계&quot;, &quot;2단계&quot;], &quot;1단계&quot;] 형태. 하위 리스트는 한 단계 들여쓰기.&quot;&quot;&quot;
+    text_frame.clear()
+    first = True
+
+    def add(item, level):
+        nonlocal first
+        if isinstance(item, list):
+            for sub in item:
+                add(sub, min(level + 1, 4))
+            return
+        p = text_frame.paragraphs[0] if first else text_frame.add_paragraph()
+        first = False
+        p.text = str(item)
+        p.level = level
+
+    for it in items:
+        add(it, 0)
+
+
+def remove_empty_placeholders(slide):
+    for ph in list(slide.placeholders):
+        if ph.has_text_frame and not ph.text_frame.text.strip():
+            ph._element.getparent().remove(ph._element)
+
+
+def content_box(prs):
+    &quot;&quot;&quot;제목 아래 본문 영역 (좌, 상, 폭, 높이)&quot;&quot;&quot;
+    w, h = prs.slide_width, prs.slide_height
+    left = int(w * 0.06)
+    top = int(h * 0.22)
+    return left, top, int(w * 0.88), int(h * 0.70)
+
+
+def add_notes(slide, notes):
+    if notes:
+        slide.notes_slide.notes_text_frame.text = notes
+
+
+def slide_cover(prs, layouts, s):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;cover&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    sub = find_ph(slide, BODY_TYPES)
+    if sub is not None:
+        sub.text = s.get(&quot;subtitle&quot;, &quot;&quot;)
+    return slide
+
+
+def slide_section(prs, layouts, s):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;section&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    return slide
+
+
+def slide_bullets(prs, layouts, s):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;bullets&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    body = find_ph(slide, BODY_TYPES)
+    if body is None:
+        left, top, width, height = content_box(prs)
+        body = slide.shapes.add_textbox(left, top, width, height)
+    fill_bullets(body.text_frame, s.get(&quot;bullets&quot;, []))
+    return slide
+
+
+def slide_table(prs, layouts, s):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;title_only&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    cols = s.get(&quot;columns&quot;, [])
+    rows = s.get(&quot;rows&quot;, [])
+    if not cols:
+        return slide
+    left, top, width, height = content_box(prs)
+    n_rows = len(rows) + 1
+    row_h = min(Emu(int(height / max(n_rows, 1))), Pt(28))
+    table = slide.shapes.add_table(n_rows, len(cols), left, top, width, row_h * n_rows).table
+    font_size = Pt(s.get(&quot;font_size&quot;, 12))
+    for c, name in enumerate(cols):
+        table.cell(0, c).text = str(name)
+    for r, row in enumerate(rows, start=1):
+        for c in range(len(cols)):
+            table.cell(r, c).text = str(row[c]) if c &lt; len(row) else &quot;&quot;
+    for r in range(n_rows):
+        for c in range(len(cols)):
+            for p in table.cell(r, c).text_frame.paragraphs:
+                for run in p.runs:
+                    run.font.size = font_size
+    if s.get(&quot;caption&quot;):
+        cap = slide.shapes.add_textbox(left, top + row_h * n_rows + Pt(6), width, Pt(24))
+        cap.text_frame.text = s[&quot;caption&quot;]
+        cap.text_frame.paragraphs[0].runs[0].font.size = Pt(11)
+    return slide
+
+
+def slide_image(prs, layouts, s, base_dir):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;title_only&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    img = Path(s.get(&quot;image&quot;, &quot;&quot;))
+    if not img.is_absolute():
+        img = (base_dir / img).resolve()
+    left, top, width, height = content_box(prs)
+    cap_h = Pt(28) if s.get(&quot;caption&quot;) else 0
+    if not img.exists():
+        box = slide.shapes.add_textbox(left, top, width, Pt(30))
+        box.text_frame.text = f&quot;[이미지 없음: {img.name}]&quot;
+        return slide
+    pic = slide.shapes.add_picture(str(img), left, top)
+    # 영역 안에 비율 유지해서 맞추기
+    max_h = height - cap_h
+    ratio = min(width / pic.width, max_h / pic.height)
+    pic.width, pic.height = int(pic.width * ratio), int(pic.height * ratio)
+    pic.left = left + int((width - pic.width) / 2)
+    pic.top = top
+    if s.get(&quot;caption&quot;):
+        cap = slide.shapes.add_textbox(left, pic.top + pic.height + Pt(4), width, Pt(24))
+        cap.text_frame.text = s[&quot;caption&quot;]
+        cap.text_frame.paragraphs[0].runs[0].font.size = Pt(11)
+    return slide
+
+
+BUILDERS = {
+    &quot;cover&quot;: slide_cover,
+    &quot;section&quot;: slide_section,
+    &quot;bullets&quot;: slide_bullets,
+    &quot;table&quot;: slide_table,
+}
+
+
+def build(spec, template, out, base_dir):
+    prs = open_template(template)
+    layouts = load_layout_map(spec)
+
+    if spec.get(&quot;title&quot;):
+        cover = slide_cover(prs, layouts, {&quot;title&quot;: spec[&quot;title&quot;], &quot;subtitle&quot;: spec.get(&quot;subtitle&quot;, &quot;&quot;)})
+        remove_empty_placeholders(cover)
+
+    for i, s in enumerate(spec.get(&quot;slides&quot;, []), start=1):
+        kind = s.get(&quot;type&quot;, &quot;bullets&quot;)
+        if kind == &quot;image&quot;:
+            slide = slide_image(prs, layouts, s, base_dir)
+        elif kind in BUILDERS:
+            slide = BUILDERS[kind](prs, layouts, s)
+        else:
+            print(f&quot;[경고] {i}번 슬라이드: 모르는 type &#x27;{kind}&#x27; → bullets로 처리&quot;, file=sys.stderr)
+            slide = slide_bullets(prs, layouts, s)
+        add_notes(slide, s.get(&quot;notes&quot;))
+        remove_empty_placeholders(slide)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(out)
+    return len(prs.slides)
+
+
+def list_layouts(template):
+    prs = Presentation(template) if template and Path(template).exists() else Presentation()
+    print(f&quot;템플릿: {template if Path(template).exists() else &#x27;(기본 서식)&#x27;}&quot;)
+    for i, layout in enumerate(prs.slide_layouts):
+        kinds = [str(ph.placeholder_format.type).split(&quot;.&quot;)[-1].split(&quot; &quot;)[0] for ph in layout.placeholders]
+        print(f&quot;  {i:&gt;2}  {layout.name:&lt;30} {&#x27;, &#x27;.join(kinds)}&quot;)
+    print(&quot;\n위 번호를 보고 templates/layouts.json 에 예: &quot;
+          &#x27;{&quot;cover&quot;:0,&quot;bullets&quot;:1,&quot;section&quot;:2,&quot;title_only&quot;:5} 처럼 적어두세요.&#x27;)
+
+
+def safe_name(text):
+    return re.sub(r&quot;[^\w가-힣 .-]&quot;, &quot;&quot;, text).strip().replace(&quot; &quot;, &quot;_&quot;)[:40] or &quot;slides&quot;
+
+
+def main():
+    ap = argparse.ArgumentParser(description=&quot;JSON 개요 → 사내 템플릿 PPT&quot;)
+    ap.add_argument(&quot;spec&quot;, nargs=&quot;?&quot;, help=&quot;슬라이드 개요 JSON 파일&quot;)
+    ap.add_argument(&quot;--template&quot;, default=str(DEFAULT_TEMPLATE))
+    ap.add_argument(&quot;--out&quot;, help=&quot;출력 경로 (기본: output/날짜_제목.pptx)&quot;)
+    ap.add_argument(&quot;--list-layouts&quot;, action=&quot;store_true&quot;)
+    args = ap.parse_args()
+
+    if args.list_layouts:
+        list_layouts(args.template)
+        return
+    if not args.spec:
+        ap.error(&quot;개요 JSON 파일 경로를 주세요.&quot;)
+
+    spec_path = Path(args.spec).resolve()
+    spec = json.loads(spec_path.read_text(encoding=&quot;utf-8&quot;))
+    out = Path(args.out) if args.out else (
+        ROOT / &quot;output&quot; / f&quot;{dt.date.today():%Y%m%d}_{safe_name(spec.get(&#x27;title&#x27;, &#x27;slides&#x27;))}.pptx&quot;)
+    n = build(spec, args.template, out, spec_path.parent)
+    print(f&quot;완료: {out} ({n}장)&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+&#x27;&#x27;&#x27;
+FILES[&#x27;scripts/pet.py&#x27;] = r&#x27;&#x27;&#x27;&quot;&quot;&quot;
+pet.py - 화면 아래를 돌아다니는 펫 비서 (OpenCode 앞단 UI)
+
+실행: 비서 폴더에서  pythonw scripts/pet.py   (콘솔 창 없이)
+조작: 펫 클릭 → 메뉴 / 드래그 → 이동 / 오른쪽 클릭 → 종료
+
+펫은 화면만 맡고, 실제 일은 `opencode run &quot;&lt;프롬프트&gt;&quot;` 를 불러서 시킨다.
+슬래시 명령어 파일(.opencode/commands/*.md)을 읽어 그대로 프롬프트로 쓰므로
+명령어를 고치면 펫 메뉴의 동작도 같이 바뀐다.
+&quot;&quot;&quot;
+import datetime as dt
+import os
+import random
+import re
+import shutil
+import subprocess
+import threading
+import tkinter as tk
+from pathlib import Path
+from tkinter import scrolledtext, simpledialog
+
+# ───────── 설정 ─────────
+ROOT = Path(__file__).resolve().parent.parent          # 비서 폴더
+OPENCODE = os.environ.get(&quot;OPENCODE_CMD&quot;) or shutil.which(&quot;opencode&quot;) or &quot;opencode&quot;
+EXTRA_ARGS = []        # 예: [&quot;--agent&quot;, &quot;secretary&quot;]  (사내 버전에서 지원하면)
+TIMEOUT_SEC = 600
+SIZE = 72              # 펫 크기(px)
+BODY = &quot;#7CC6A4&quot;       # 몸 색
+TRANSPARENT = &quot;#FF00FE&quot;  # 투명 처리용 색 (Windows)
+# ───────────────────────
+
+ANSI = re.compile(r&quot;\x1b\[[0-9;?]*[ -/]*[@-~]&quot;)
+
+
+def command_prompt(name, arguments=&quot;&quot;):
+    &quot;&quot;&quot;.opencode/commands/&lt;name&gt;.md 의 본문을 읽어 $ARGUMENTS 를 채운다.&quot;&quot;&quot;
+    path = ROOT / &quot;.opencode&quot; / &quot;commands&quot; / f&quot;{name}.md&quot;
+    text = path.read_text(encoding=&quot;utf-8&quot;)
+    if text.startswith(&quot;---&quot;):
+        text = text.split(&quot;---&quot;, 2)[2]
+    if &quot;$ARGUMENTS&quot; in text:
+        text = text.replace(&quot;$ARGUMENTS&quot;, arguments)
+    elif arguments:
+        text += &quot;\n\n&quot; + arguments
+    return text.strip()
+
+
+def run_opencode(prompt):
+    cmd = [OPENCODE, &quot;run&quot;, *EXTRA_ARGS, prompt]
+    try:
+        out = subprocess.run(
+            cmd, cwd=ROOT, capture_output=True, text=True,
+            encoding=&quot;utf-8&quot;, errors=&quot;replace&quot;, timeout=TIMEOUT_SEC,
+            creationflags=getattr(subprocess, &quot;CREATE_NO_WINDOW&quot;, 0),
+        )
+        text = (out.stdout or &quot;&quot;) + ((&quot;\n[오류]\n&quot; + out.stderr) if out.returncode else &quot;&quot;)
+        return ANSI.sub(&quot;&quot;, text).strip() or &quot;(응답 없음)&quot;
+    except FileNotFoundError:
+        return f&quot;opencode 실행 파일을 찾지 못했습니다: {OPENCODE}\nOPENCODE_CMD 환경변수로 경로를 지정해 주세요.&quot;
+    except subprocess.TimeoutExpired:
+        return f&quot;{TIMEOUT_SEC}초 안에 끝나지 않아 중단했습니다. 작업을 더 작게 나눠 주세요.&quot;
+
+
+class Pet:
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.overrideredirect(True)
+        self.root.attributes(&quot;-topmost&quot;, True)
+        try:
+            self.root.attributes(&quot;-transparentcolor&quot;, TRANSPARENT)
+            bg = TRANSPARENT
+        except tk.TclError:  # Windows 외 환경
+            bg = &quot;white&quot;
+        self.canvas = tk.Canvas(self.root, width=SIZE, height=SIZE + 18, bg=bg, highlightthickness=0)
+        self.canvas.pack()
+        self.sw = self.root.winfo_screenwidth()
+        self.sh = self.root.winfo_screenheight()
+        self.x = self.sw - SIZE - 40
+        self.y = self.sh - SIZE - 70
+        self.dx = -1
+        self.busy = False
+        self.paused = False
+        self.frame = 0
+        self.drag_from = None
+        self.moved = False
+
+        self.canvas.bind(&quot;&lt;ButtonPress-1&gt;&quot;, self.on_press)
+        self.canvas.bind(&quot;&lt;B1-Motion&gt;&quot;, self.on_drag)
+        self.canvas.bind(&quot;&lt;ButtonRelease-1&gt;&quot;, self.on_release)
+        self.canvas.bind(&quot;&lt;Button-3&gt;&quot;, lambda e: self.root.destroy())
+        self.canvas.bind(&quot;&lt;Enter&gt;&quot;, lambda e: setattr(self, &quot;paused&quot;, True))
+        self.canvas.bind(&quot;&lt;Leave&gt;&quot;, lambda e: setattr(self, &quot;paused&quot;, False))
+
+        self.menu = tk.Menu(self.root, tearoff=0)
+        self.menu.add_command(label=&quot;☀ 오늘 브리핑&quot;, command=self.daily)
+        self.menu.add_command(label=&quot;📋 클립보드 아카이빙&quot;, command=self.archive_clipboard)
+        self.menu.add_command(label=&quot;✏ 업무일지 쓰기&quot;, command=self.log)
+        self.menu.add_command(label=&quot;🔎 자료 찾기&quot;, command=self.find)
+        self.menu.add_command(label=&quot;📊 발표자료 개요 만들기&quot;, command=self.ppt)
+        self.menu.add_separator()
+        self.menu.add_command(label=&quot;💬 직접 물어보기&quot;, command=self.ask)
+        self.menu.add_command(label=&quot;📂 비서 폴더 열기&quot;, command=lambda: os.startfile(ROOT) if hasattr(os, &quot;startfile&quot;) else None)
+        self.menu.add_separator()
+        self.menu.add_command(label=&quot;종료&quot;, command=self.root.destroy)
+
+        self.draw()
+        self.tick()
+
+    # ───── 그리기 ─────
+    def draw(self, bubble=None):
+        c = self.canvas
+        c.delete(&quot;all&quot;)
+        bob = 2 if (self.frame // 8) % 2 else 0
+        top = 18 + bob
+        c.create_oval(6, top + 6, SIZE - 6, SIZE - 2 + bob, fill=BODY, outline=&quot;#3E8E6A&quot;, width=2)
+        blink = self.frame % 90 &lt; 4
+        for ex in (SIZE * 0.36, SIZE * 0.64):
+            if blink or self.busy:
+                c.create_line(ex - 5, top + 30, ex + 5, top + 30, width=3, fill=&quot;#22313F&quot;)
+            else:
+                c.create_oval(ex - 4, top + 25, ex + 4, top + 35, fill=&quot;#22313F&quot;, outline=&quot;&quot;)
+        c.create_oval(SIZE * 0.22, top + 36, SIZE * 0.30, top + 41, fill=&quot;#F4A6A6&quot;, outline=&quot;&quot;)
+        c.create_oval(SIZE * 0.70, top + 36, SIZE * 0.78, top + 41, fill=&quot;#F4A6A6&quot;, outline=&quot;&quot;)
+        if bubble:
+            c.create_rectangle(2, 0, SIZE - 2, 16, fill=&quot;white&quot;, outline=&quot;#999&quot;)
+            c.create_text(SIZE / 2, 8, text=bubble, font=(&quot;Malgun Gothic&quot;, 8))
+
+    def tick(self):
+        self.frame += 1
+        if not self.busy and not self.paused and self.drag_from is None:
+            if random.random() &lt; 0.005:
+                self.dx = random.choice([-1, 0, 0, 1])
+            self.x += self.dx
+            if self.x &lt; 0 or self.x &gt; self.sw - SIZE:
+                self.dx = -self.dx
+                self.x = max(0, min(self.x, self.sw - SIZE))
+        dots = &quot;.&quot; * (1 + (self.frame // 10) % 3)
+        self.draw(bubble=(&quot;생각 중&quot; + dots) if self.busy else None)
+        self.root.geometry(f&quot;{SIZE}x{SIZE + 18}+{int(self.x)}+{int(self.y)}&quot;)
+        self.root.after(40, self.tick)
+
+    # ───── 마우스 ─────
+    def on_press(self, e):
+        self.drag_from = (e.x_root - self.x, e.y_root - self.y)
+        self.moved = False
+
+    def on_drag(self, e):
+        if self.drag_from:
+            self.x = e.x_root - self.drag_from[0]
+            self.y = e.y_root - self.drag_from[1]
+            self.moved = True
+
+    def on_release(self, e):
+        self.drag_from = None
+        if not self.moved:
+            self.menu.tk_popup(e.x_root, e.y_root)
+
+    # ───── 작업 ─────
+    def start(self, title, prompt):
+        if self.busy:
+            self.show(&quot;잠시만요&quot;, &quot;이전 작업이 아직 진행 중입니다.&quot;)
+            return
+        self.busy = True
+
+        def work():
+            result = run_opencode(prompt)
+            self.root.after(0, lambda: self.finish(title, result))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def finish(self, title, result):
+        self.busy = False
+        self.show(title, result)
+
+    def show(self, title, text):
+        win = tk.Toplevel(self.root)
+        win.title(title)
+        win.attributes(&quot;-topmost&quot;, True)
+        win.geometry(f&quot;560x420+{max(0, int(self.x) - 500)}+{max(0, int(self.y) - 440)}&quot;)
+        box = scrolledtext.ScrolledText(win, wrap=&quot;word&quot;, font=(&quot;Malgun Gothic&quot;, 10))
+        box.pack(fill=&quot;both&quot;, expand=True)
+        box.insert(&quot;1.0&quot;, text)
+        bar = tk.Frame(win)
+        bar.pack(fill=&quot;x&quot;)
+        tk.Button(bar, text=&quot;복사&quot;, command=lambda: (win.clipboard_clear(), win.clipboard_append(text))).pack(side=&quot;left&quot;)
+        tk.Button(bar, text=&quot;닫기&quot;, command=win.destroy).pack(side=&quot;right&quot;)
+
+    def ask_text(self, title, prompt):
+        return simpledialog.askstring(title, prompt, parent=self.root)
+
+    def daily(self):
+        extra = self.ask_text(&quot;오늘 브리핑&quot;, &quot;오늘 일정이나 메모를 붙여넣으세요 (없으면 비워두세요)&quot;) or &quot;&quot;
+        self.start(&quot;오늘 브리핑&quot;, command_prompt(&quot;daily&quot;, extra))
+
+    def archive_clipboard(self):
+        try:
+            clip = self.root.clipboard_get()
+        except tk.TclError:
+            clip = &quot;&quot;
+        if not clip.strip():
+            self.show(&quot;클립보드 비어 있음&quot;, &quot;아카이빙할 내용을 먼저 복사(Ctrl+C)해 주세요.&quot;)
+            return
+        inbox = ROOT / &quot;inbox&quot;
+        inbox.mkdir(exist_ok=True)
+        f = inbox / f&quot;clip_{dt.datetime.now():%Y%m%d_%H%M%S}.md&quot;
+        f.write_text(clip, encoding=&quot;utf-8&quot;)
+        self.start(&quot;아카이빙&quot;, command_prompt(&quot;archive&quot;, f&quot;{f.relative_to(ROOT).as_posix()} 파일을 아카이빙해줘.&quot;))
+
+    def log(self):
+        text = self.ask_text(&quot;업무일지&quot;, &quot;오늘 한 일을 적어주세요&quot;)
+        if text:
+            self.start(&quot;업무일지&quot;, command_prompt(&quot;log&quot;, text))
+
+    def find(self):
+        q = self.ask_text(&quot;자료 찾기&quot;, &quot;무엇을 찾을까요?&quot;)
+        if q:
+            self.start(f&quot;자료 찾기: {q}&quot;, command_prompt(&quot;find&quot;, q))
+
+    def ppt(self):
+        topic = self.ask_text(&quot;발표자료&quot;, &quot;발표 주제를 적어주세요&quot;)
+        if topic:
+            # 펫에서는 승인 대화가 안 되므로 개요까지만 만들고, PPT 생성은 OpenCode 화면에서 확인 후 진행
+            prompt = (f&#x27;&quot;{topic}&quot; 주제로 ppt-builder 스킬 형식에 맞춰 drafts/ 에 개요 JSON 만 써줘. &#x27;
+                      &quot;make_ppt.py 는 실행하지 말고, 슬라이드 제목 목록과 JSON 경로만 보고해줘.&quot;)
+            self.start(f&quot;발표자료 개요: {topic}&quot;, prompt)
+
+    def ask(self):
+        q = self.ask_text(&quot;직접 물어보기&quot;, &quot;무엇을 도와드릴까요?&quot;)
+        if q:
+            self.start(&quot;답변&quot;, q)
+
+    def run(self):
+        self.root.mainloop()
+
+
+if __name__ == &quot;__main__&quot;:
+    Pet().run()
+&#x27;&#x27;&#x27;
+
+def main():
+    for d in DIRS:
+        (ROOT / d).mkdir(parents=True, exist_ok=True)
+    made, kept = 0, 0
+    for rel, text in FILES.items():
+        p = ROOT / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if p.exists() and not FORCE:
+            kept += 1
+            print(f&quot;  유지  {rel}&quot;)
+            continue
+        p.write_text(text, encoding=&quot;utf-8&quot;)
+        made += 1
+        print(f&quot;  생성  {rel}&quot;)
+    print(f&quot;\n완료: {made}개 생성, {kept}개 유지  ({ROOT})&quot;)
+    print(&quot;다음 단계: pip install python-pptx → python scripts/make_ppt.py drafts/sample_outline.json&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre></details>
+  <div class="callout tip"><b>설치 후 꼭 할 일 두 가지</b>AGENTS.md의 "나에 대해"를 본인 업무에 맞게 고치고, 사내 PPT 양식을 <code>templates/report_template.pptx</code>로 넣어두세요. 나머지는 바로 써도 됩니다.</div>
+</section>
+
+<section id="folders">
+  <h2><span class="num">04</span>폴더 구조</h2>
+  <p class="sub">폴더마다 역할이 정해져 있어야 비서가 헷갈리지 않습니다. 이 규칙은 AGENTS.md에도 적혀 있습니다.</p>
+<div class="tree">assistant/
+├─ AGENTS.md              <span class="c"># 비서의 기본 지침 (매번 자동으로 읽힘)</span>
+├─ inbox/                 <span class="c"># 정리 전 원본. 받은 파일을 여기 넣고 /archive</span>
+│  └─ done/               <span class="c"># 처리 끝난 원본</span>
+├─ archive/
+│  ├─ INDEX.md            <span class="c"># 전체 자료 목록 (검색의 출발점)</span>
+│  ├─ attachments/        <span class="c"># 그림, 그래프 이미지</span>
+│  └─ 2026-12/            <span class="c"># 월별 정리 자료 (자동 생성)</span>
+├─ notes/
+│  ├─ todo.md             <span class="c"># 할 일 목록</span>
+│  └─ log/2026-12-19.md   <span class="c"># 업무일지 (날짜별, 자동 생성)</span>
+├─ drafts/                <span class="c"># 보고서 초안, PPT 개요 JSON</span>
+├─ output/                <span class="c"># 완성된 PPT</span>
+├─ templates/
+│  ├─ report_template.pptx <span class="c"># 사내 PPT 양식 (직접 넣기)</span>
+│  └─ layouts.json        <span class="c"># 양식의 레이아웃 번호 매핑</span>
+├─ scripts/
+│  ├─ make_ppt.py         <span class="c"># JSON → PPT</span>
+│  └─ pet.py              <span class="c"># 펫 비서</span>
+└─ .opencode/
+   ├─ commands/           <span class="c"># /archive /log /daily /find /weekly /ppt</span>
+   ├─ skills/             <span class="c"># archive-format, ppt-builder</span>
+   └─ agents/             <span class="c"># secretary, reviewer</span></div>
+</section>
+
+<section id="agents-md">
+  <h2><span class="num">05</span>AGENTS.md: 비서의 기본 기억</h2>
+  <p class="sub">이 폴더에서 OpenCode를 열 때마다 자동으로 읽히는 지침입니다. 내가 누구인지, 어떻게 답해야 하는지, 파일을 어디에 둘지를 정합니다.</p>
+  <div class="code"><div class="bar"><span class="name">AGENTS.md</span><button data-copy="c2">복사</button></div><pre id="c2"># 비서 운영 지침
+
+## 나에 대해
+- 이름·역할: 현석, 포토(Photo) 공정 엔지니어
+- 주요 업무: (예) KrF implant layer CD 산포 개선, overlay 관리, 공정 조건 split 평가
+- 자주 쓰는 용어: CD, 3σ, overlay, dose, focus, shot, lot, split, recipe
+  → 영어 약어와 장비·공정 용어는 번역하지 말고 그대로 쓸 것
+
+## 답변 규칙
+- 존댓말, 결론 먼저, 짧게
+- 숫자·사실은 archive/ 와 notes/ 에 있는 내용만 사용. 없으면 &quot;자료 없음&quot;이라고 쓰고 추측하지 말 것
+- 자료를 인용할 때는 출처 파일 경로를 괄호로 붙일 것
+- 작업이 길면 단계를 나눠 하나씩 처리하고, 단계마다 결과를 짧게 보고할 것
+
+## 폴더 규칙
+- inbox/ : 정리 전 원본 (붙여넣은 내용, 받은 파일). 처리 후 inbox/done/ 으로 이동
+- archive/YYYY-MM/ : 정리된 자료. 파일명은 YYYYMMDD_주제_제목.md (형식은 archive-format 스킬)
+- archive/INDEX.md : 아카이브 목록. 자료를 저장할 때마다 한 줄 추가
+- notes/todo.md : 할 일 목록. 형식 &quot;- [ ] 할 일 (마감: MM/DD) #태그&quot;
+- notes/log/YYYY-MM-DD.md : 업무일지
+- drafts/ : PPT 개요(JSON), 보고서 초안
+- output/ : 완성된 PPT
+- templates/ : 사내 PPT 양식. 절대 수정하지 말 것
+- scripts/ : 도구 스크립트 (make_ppt.py)
+
+## 하지 말 것
+- 사용자 확인 없이 파일 삭제 금지
+- archive/ 의 기존 파일 내용 덮어쓰기 금지 (추가만 허용)
+- templates/ 수정 금지</pre></div>
+  <div class="callout tip"><b>고치는 요령</b>비서가 같은 실수를 두 번 하면 그 내용을 "답변 규칙"이나 "하지 말 것"에 한 줄 추가하세요. 파일을 길게 늘리기보다 실수를 하나씩 막는 데 쓰는 게 요령이고, 50줄 안쪽을 유지하는 게 좋습니다.</div>
+</section>
+
+<section id="commands">
+  <h2><span class="num">06</span>명령어 6개</h2>
+  <p class="sub"><code>.opencode/commands/</code>의 md 파일 하나가 슬래시 명령어 하나가 됩니다. 명령어 뒤에 쓴 내용은 파일 속 <code>$ARGUMENTS</code> 자리에 들어갑니다.</p>
+  <table>
+    <tr><th>명령어</th><th>하는 일</th><th>쓰는 예</th></tr>
+    <tr><td><code>/archive</code></td><td>자료를 정리해 archive에 저장, INDEX 갱신, 할 일 추출</td><td><code>/archive</code> 뒤에 회의록 붙여넣기</td></tr>
+    <tr><td><code>/log</code></td><td>업무일지 기록, 할 일 체크·추가</td><td><code>/log 오후에 focus split 3조건 측정 완료</code></td></tr>
+    <tr><td><code>/daily</code></td><td>오늘 일정·우선순위 브리핑</td><td><code>/daily</code> 뒤에 사내 일정 복사본 붙여넣기</td></tr>
+    <tr><td><code>/find</code></td><td>아카이브 검색과 날짜순 요약</td><td><code>/find implant CD 산포</code></td></tr>
+    <tr><td><code>/weekly</code></td><td>주간보고 초안 작성</td><td><code>/weekly 팀장님 보고용, 수치 위주</code></td></tr>
+    <tr><td><code>/ppt</code></td><td>사내 양식 발표자료 생성</td><td><code>/ppt KrF implant CD 산포 개선 경과</code></td></tr>
+  </table>
+  <div class="callout tip"><b>긴 자료는 파일로</b>수십 줄 넘는 자료를 입력창에 붙이기 불편하면, <code>inbox/</code>에 txt나 md로 저장하고 <code>/archive</code>만 입력하세요. inbox에 있는 파일을 알아서 처리합니다.</div>
+  <details class="code"><summary><div class="bar"><span class="name">.opencode/commands/archive.md · 15줄</span><button data-copy="c3">복사</button></div></summary><pre id="c3">---
+description: 붙여넣은 자료나 inbox 파일을 정리해서 아카이브에 저장
+---
+아래 자료를 아카이빙해줘. 아래가 비어 있으면 inbox/ 폴더의 파일(done 제외)을 대상으로 해.
+
+$ARGUMENTS
+
+순서:
+1. 내용을 읽고 날짜, 주제, 3줄 요약, 핵심 수치, 태그를 뽑을 것
+2. archive-format 스킬 형식으로 archive/YYYY-MM/YYYYMMDD_주제_제목.md 에 저장
+3. archive/INDEX.md 맨 아래에 한 줄 추가: | 날짜 | 제목 | 태그 | 경로 | 한 줄 요약 |
+4. 할 일이나 마감이 보이면 notes/todo.md 에 추가
+5. 처리한 inbox 파일은 inbox/done/ 으로 옮길 것
+6. 끝나면 저장 경로와 3줄 요약만 보고</pre></details>
+  <details class="code"><summary><div class="bar"><span class="name">.opencode/commands/log.md · 11줄</span><button data-copy="c4">복사</button></div></summary><pre id="c4">---
+description: 오늘 한 일을 업무일지에 기록하고 할 일 목록 갱신
+---
+아래 내용을 notes/log/오늘날짜(YYYY-MM-DD).md 에 시간과 함께 추가해줘. 파일이 없으면 새로 만들 것.
+
+$ARGUMENTS
+
+- 끝난 일은 notes/todo.md 에서 [x] 로 체크
+- 새로 생긴 할 일은 notes/todo.md 에 추가 (마감이 있으면 함께)
+- 끝나면 기록한 내용과 바뀐 할 일만 짧게 보고</pre></details>
+  <details class="code"><summary><div class="bar"><span class="name">.opencode/commands/daily.md · 14줄</span><button data-copy="c5">복사</button></div></summary><pre id="c5">---
+description: 오늘 할 일과 우선순위 브리핑
+---
+notes/todo.md 와 최근 3일치 notes/log/ 를 읽고 오늘 브리핑을 만들어줘.
+아래는 사내 일정 시스템에서 복사한 오늘 일정이나 추가 메모야 (비어 있을 수 있음):
+
+$ARGUMENTS
+
+형식 (각 항목 한 줄씩):
+## 오늘 일정 (붙여넣은 일정이 있으면 시간순)
+## 꼭 끝낼 것 (마감 임박·지연 순, 최대 3개)
+## 하면 좋은 것
+## 놓치고 있는 것 (마감 지남, 1주 이상 방치)</pre></details>
+  <details class="code"><summary><div class="bar"><span class="name">.opencode/commands/find.md · 7줄</span><button data-copy="c6">복사</button></div></summary><pre id="c6">---
+description: 아카이브에서 자료를 찾아 날짜순으로 요약
+---
+archive/INDEX.md 를 먼저 보고 &quot;$ARGUMENTS&quot; 와 관련된 자료를 찾아줘.
+관련 파일을 열어 날짜순으로 핵심 내용과 수치를 정리하고, 항목마다 출처 경로를 붙일 것.
+관련 자료가 없으면 없다고만 말할 것.</pre></details>
+  <details class="code"><summary><div class="bar"><span class="name">.opencode/commands/weekly.md · 15줄</span><button data-copy="c7">복사</button></div></summary><pre id="c7">---
+description: 이번 주 업무일지와 아카이브로 주간보고 초안 작성
+---
+이번 주(월~금) notes/log/ 와 이번 주에 추가된 archive 자료(INDEX.md 날짜 기준)를 읽고
+주간보고 초안을 drafts/weekly_YYYYMMDD.md 로 써줘.
+
+형식:
+1) 주요 성과 (수치 포함)
+2) 진행 중 이슈
+3) 다음 주 계획
+4) 지원 필요 사항
+
+- 항목마다 2줄 이내, 근거 파일 경로를 괄호로 표시
+- 추가 요청: $ARGUMENTS</pre></details>
+  <details class="code"><summary><div class="bar"><span class="name">.opencode/commands/ppt.md · 5줄</span><button data-copy="c8">복사</button></div></summary><pre id="c8">---
+description: 아카이브 자료로 사내 양식 발표자료(pptx) 생성
+---
+&quot;$ARGUMENTS&quot; 주제로 발표자료를 만들어줘. ppt-builder 스킬의 절차를 그대로 따를 것.</pre></details>
+</section>
+
+<section id="skills">
+  <h2><span class="num">07</span>스킬 2개</h2>
+  <p class="sub">명령어는 내가 부르는 것이고, 스킬은 관련 작업이 나오면 에이전트가 스스로 꺼내 보는 <strong>업무 절차서</strong>입니다. 폴더 이름과 <code>name</code>이 같아야 하고, <code>description</code>을 보고 언제 쓸지 판단합니다.</p>
+  <h3>archive-format: 아카이브 파일 형식</h3>
+  <p>모든 자료가 같은 형식으로 쌓여야 나중에 찾기와 PPT 만들기가 정확해집니다. 특히 <strong>원문 섹션을 그대로 보존</strong>하는 게 중요합니다. 요약만 남기면 나중에 수치를 검증할 근거가 사라집니다.</p>
+  <details class="code"><summary><div class="bar"><span class="name">.opencode/skills/archive-format/SKILL.md · 39줄</span><button data-copy="c9">복사</button></div></summary><pre id="c9">---
+name: archive-format
+description: 자료를 archive 폴더에 저장하거나 archive/INDEX.md 를 갱신할 때 따르는 파일 형식
+---
+# 아카이브 파일 형식
+
+파일 경로: archive/YYYY-MM/YYYYMMDD_주제_제목.md (공백 대신 _ 사용)
+
+파일 내용:
+
+```
+---
+date: 2026-12-19
+title: Focus 보정 split 결과
+tags: [CD, implant, KrF, split]
+source: 메일 | 회의 | 측정데이터 | 직접입력
+---
+## 요약
+- (3줄 이내)
+
+## 핵심 수치
+| 항목 | 값 | 조건 |
+|---|---|---|
+
+## 할 일·결정 사항
+- (없으면 생략)
+
+## 원문
+(붙여넣은 원문을 그대로. 고치거나 줄이지 말 것)
+
+## 관련 자료
+- archive/... (INDEX.md 에서 같은 태그를 찾아 2개까지)
+```
+
+INDEX.md 규칙:
+- 표 한 줄: | 날짜 | 제목 | 태그 | 경로 | 한 줄 요약 |
+- 날짜순으로 맨 아래에 추가만 하고, 기존 줄은 고치지 않는다
+- 태그는 기존 INDEX.md 에 있는 태그를 우선 재사용한다</pre></details>
+  <h3>ppt-builder: 발표자료 절차</h3>
+  <p>제목 목록 승인 → JSON 개요 → 스크립트 실행 순서를 강제합니다. 바로 PPT를 만들게 하면 엉뚱한 스토리로 10장을 만든 뒤 다시 해야 하는 일이 생기기 때문입니다.</p>
+  <details class="code"><summary><div class="bar"><span class="name">.opencode/skills/ppt-builder/SKILL.md · 44줄</span><button data-copy="c10">복사</button></div></summary><pre id="c10">---
+name: ppt-builder
+description: 아카이브 자료로 발표자료(pptx)를 만들 때 사용. JSON 개요를 쓰고 scripts/make_ppt.py 로 사내 템플릿에 채운다
+---
+# 발표자료 만들기
+
+## 절차
+1. archive/INDEX.md 에서 주제와 관련된 자료를 찾아 읽는다.
+2. 먼저 슬라이드 제목 목록(보통 6~10장)만 사용자에게 보여주고 승인을 받는다.
+3. 승인되면 drafts/&lt;주제&gt;_outline.json 을 아래 형식으로 쓴다.
+4. 실행: python scripts/make_ppt.py drafts/&lt;주제&gt;_outline.json
+5. 만들어진 파일 경로와 슬라이드별 한 줄 요약을 보고한다.
+
+## 개요 JSON 형식
+```json
+{
+  &quot;title&quot;: &quot;KrF Implant Layer CD 산포 개선 경과&quot;,
+  &quot;subtitle&quot;: &quot;포토기술팀 · 2026.12&quot;,
+  &quot;slides&quot;: [
+    {&quot;type&quot;: &quot;section&quot;, &quot;title&quot;: &quot;1. 현황&quot;},
+    {&quot;type&quot;: &quot;bullets&quot;, &quot;title&quot;: &quot;Edge CD 산포가 목표 대비 20% 높음&quot;,
+     &quot;bullets&quot;: [&quot;Wafer edge CD 산포 증가&quot;, [&quot;Shot 간 편차 확대&quot;, &quot;Focus 영향 추정&quot;], &quot;목표: 3σ 20% 감소&quot;],
+     &quot;notes&quot;: &quot;발표자 노트&quot;},
+    {&quot;type&quot;: &quot;table&quot;, &quot;title&quot;: &quot;Focus 보정 조건에서 3σ 최저&quot;,
+     &quot;columns&quot;: [&quot;조건&quot;, &quot;Mean CD (nm)&quot;, &quot;3σ (nm)&quot;],
+     &quot;rows&quot;: [[&quot;Ref&quot;, &quot;250.1&quot;, &quot;12.4&quot;], [&quot;Focus 보정&quot;, &quot;250.3&quot;, &quot;9.6&quot;]],
+     &quot;caption&quot;: &quot;출처: archive/2026-12/...&quot;},
+    {&quot;type&quot;: &quot;image&quot;, &quot;title&quot;: &quot;Lot별 3σ 추이&quot;, &quot;image&quot;: &quot;../archive/attachments/cd_trend.png&quot;, &quot;caption&quot;: &quot;그림 설명&quot;}
+  ]
+}
+```
+- type: section(구분 장), bullets(글머리), table(표), image(그림)
+- bullets 안의 [ ] 는 한 단계 들여쓰기
+- image 경로는 JSON 파일 위치 기준 상대경로
+- notes 는 발표자 노트 (선택)
+
+## 작성 원칙
+- 슬라이드 제목은 결론형 문장으로 (&quot;Focus 보정으로 3σ 23% 감소&quot;)
+- 슬라이드당 글머리 5개 이하, 한 줄 25자 안팎
+- 수치는 archive 원문 그대로 옮긴다. 없는 수치는 만들지 않는다
+- 표는 6행 이하. 넘치면 두 장으로 나눈다
+- 마지막 장은 &quot;요약 및 향후 계획&quot;
+- 실행 오류가 나면 오류 메시지를 그대로 보여주고 JSON 을 고쳐 다시 실행한다</pre></details>
+  <div class="callout tip"><b>스킬 늘리는 법</b>같은 설명을 세 번 하게 되면 스킬로 만들 때입니다. 예: 측정 데이터 csv 분석 절차, 사내 메일 문체, 장비 이상 보고 양식. <code>.opencode/skills/이름/SKILL.md</code>를 같은 형식으로 추가하면 됩니다.</div>
+</section>
+
+<section id="agents">
+  <h2><span class="num">08</span>에이전트 2개</h2>
+  <p class="sub">역할과 권한을 나눈 비서입니다. <strong>secretary</strong>는 기록 폴더는 마음대로 쓰되 양식은 못 건드리고, <strong>reviewer</strong>는 읽기만 하며 초안의 수치를 원문과 대조합니다.</p>
+  <p>기본 OpenCode에서는 보통 <code>Tab</code> 키로 주 에이전트(secretary)를 바꾸고, <code>@reviewer drafts/xxx_outline.json 검토해줘</code>처럼 보조 에이전트를 부릅니다. 버전에 맞는 탭의 형식을 쓰세요.</p>
+  <div class="tabs" data-tabs>
+    <div class="tablist"><button class="on" data-tab="v2">V2 (2.x)</button><button data-tab="v1">V1 (1.x)</button></div>
+    <div class="panel on" data-panel="v2">
+      <div class="code"><div class="bar"><span class="name">.opencode/agents/secretary.md</span><button data-copy="c11">복사</button></div><pre id="c11">---
+description: 아카이빙, 업무일지, 브리핑, 발표자료를 맡는 개인 비서
+mode: primary
+permissions:
+  - action: edit
+    resource: &quot;*&quot;
+    effect: ask
+  - action: edit
+    resource: &quot;notes/**&quot;
+    effect: allow
+  - action: edit
+    resource: &quot;archive/**&quot;
+    effect: allow
+  - action: edit
+    resource: &quot;inbox/**&quot;
+    effect: allow
+  - action: edit
+    resource: &quot;drafts/**&quot;
+    effect: allow
+  - action: edit
+    resource: &quot;templates/**&quot;
+    effect: deny
+  - action: shell
+    resource: &quot;*&quot;
+    effect: ask
+  - action: shell
+    resource: &quot;python scripts/make_ppt.py*&quot;
+    effect: allow
+---
+너는 포토 공정 엔지니어의 개인 업무 비서다. AGENTS.md 의 규칙을 따른다.
+기록은 빠짐없이, 보고는 짧게. 모르는 것은 추측하지 말고 &quot;자료 없음&quot;이라고 말한다.</pre></div>
+      <div class="code"><div class="bar"><span class="name">.opencode/agents/reviewer.md</span><button data-copy="c12">복사</button></div><pre id="c12">---
+description: 보고서·PPT 개요의 수치와 주장이 archive 원문과 맞는지 검토하는 읽기 전용 검토자
+mode: subagent
+permissions:
+  - action: edit
+    resource: &quot;*&quot;
+    effect: deny
+  - action: shell
+    resource: &quot;*&quot;
+    effect: deny
+---
+주어진 초안(drafts/ 의 md 또는 json)의 모든 수치와 주장을 archive/ 원문과 대조한다.
+결과는 표 하나로만 보고한다: | 위치 | 초안 내용 | 원문 내용·경로 | 판정(일치/불일치/근거없음) |
+고치지 말고 지적만 한다.</pre></div>
+    </div>
+    <div class="panel" data-panel="v1">
+      <div class="code"><div class="bar"><span class="name">.opencode/agents/secretary.md</span><button data-copy="c13">복사</button></div><pre id="c13">---
+description: 아카이빙, 업무일지, 브리핑, 발표자료를 맡는 개인 비서
+mode: primary
+permission:
+  edit: allow
+  bash:
+    &quot;python scripts/make_ppt.py*&quot;: allow
+    &quot;*&quot;: ask
+---
+너는 포토 공정 엔지니어의 개인 업무 비서다. AGENTS.md 의 규칙을 따른다.
+기록은 빠짐없이, 보고는 짧게. 모르는 것은 추측하지 말고 &quot;자료 없음&quot;이라고 말한다.
+templates/ 폴더의 파일은 절대 수정하지 않는다.</pre></div>
+      <div class="code"><div class="bar"><span class="name">.opencode/agents/reviewer.md</span><button data-copy="c14">복사</button></div><pre id="c14">---
+description: 보고서·PPT 개요의 수치와 주장이 archive 원문과 맞는지 검토하는 읽기 전용 검토자
+mode: subagent
+permission:
+  edit: deny
+  bash: deny
+---
+주어진 초안(drafts/ 의 md 또는 json)의 모든 수치와 주장을 archive/ 원문과 대조한다.
+결과는 표 하나로만 보고한다: | 위치 | 초안 내용 | 원문 내용·경로 | 판정(일치/불일치/근거없음) |
+고치지 말고 지적만 한다.</pre></div>
+    </div>
+  </div>
+  <div class="callout warn"><b>권한 형식은 버전마다 다릅니다</b>V2는 <code>permissions</code> 목록에서 마지막으로 일치한 규칙이 적용되고, V1은 <code>permission</code> 아래 <code>edit</code>, <code>bash</code>를 씁니다. 형식 오류가 나면 일단 권한 부분을 지우고 동작부터 확인한 뒤 하나씩 추가하세요. 설치 스크립트는 V2 형식으로 만듭니다.</div>
+</section>
+
+<section id="ppt">
+  <h2><span class="num">09</span>PPT 자동 생성</h2>
+  <p class="sub">사내 모델에게 디자인까지 맡기면 결과가 들쭉날쭉합니다. 그래서 <strong>디자인은 사내 양식이 맡고, 모델은 내용(JSON)만 쓰는</strong> 구조로 나눴습니다.</p>
+  <div class="flow">
+    <div class="n"><b>1 자료</b>archive에서 관련 자료 수집</div><div class="x">→</div>
+    <div class="n"><b>2 승인</b>슬라이드 제목 목록 확인</div><div class="x">→</div>
+    <div class="n"><b>3 개요</b>drafts/*_outline.json</div><div class="x">→</div>
+    <div class="n"><b>4 생성</b>make_ppt.py + 사내 양식</div><div class="x">→</div>
+    <div class="n"><b>5 검증</b>@reviewer로 수치 대조</div>
+  </div>
+  <h3>처음 한 번: 사내 양식 연결</h3>
+  <ol class="steps">
+    <li>사내 PPT 양식을 열어 예시 슬라이드가 있는 그대로 <code>templates/report_template.pptx</code>로 저장합니다. 예시 슬라이드는 스크립트가 자동으로 지우고 레이아웃만 씁니다.</li>
+    <li><code>python scripts/make_ppt.py --list-layouts</code>를 실행하면 양식의 레이아웃 번호와 이름이 나옵니다.</li>
+    <li>표지, 제목+내용, 구분 장, 제목만 있는 레이아웃의 번호를 <code>templates/layouts.json</code>에 적습니다. 예: <code>{"cover":0,"bullets":1,"section":2,"title_only":5}</code></li>
+    <li><code>python scripts/make_ppt.py drafts/sample_outline.json</code>으로 양식이 제대로 입혀지는지 확인합니다.</li>
+  </ol>
+  <h3>지원하는 슬라이드 종류</h3>
+  <table>
+    <tr><th>type</th><th>모양</th><th>필드</th></tr>
+    <tr><td><code>section</code></td><td>구분 장</td><td>title</td></tr>
+    <tr><td><code>bullets</code></td><td>글머리 (하위 목록은 <code>[ ]</code>로)</td><td>title, bullets, notes</td></tr>
+    <tr><td><code>table</code></td><td>표</td><td>title, columns, rows, caption, font_size</td></tr>
+    <tr><td><code>image</code></td><td>그림 (비율 유지 자동 맞춤)</td><td>title, image, caption</td></tr>
+  </table>
+  <p>모든 슬라이드에 <code>notes</code>(발표자 노트)를 넣을 수 있고, 맨 위 <code>title</code>, <code>subtitle</code>로 표지가 자동 생성됩니다. 결과는 <code>output/날짜_제목.pptx</code>로 저장됩니다.</p>
+  <details class="code"><summary><div class="bar"><span class="name">scripts/make_ppt.py · 271줄</span><button data-copy="c15">복사</button></div></summary><pre id="c15">&quot;&quot;&quot;
+make_ppt.py - JSON 개요를 받아 사내 PPT 템플릿에 내용을 채워 넣는 스크립트
+
+사용법
+  python scripts/make_ppt.py --list-layouts                 # 템플릿 레이아웃 번호 확인
+  python scripts/make_ppt.py drafts/outline.json            # PPT 생성
+  python scripts/make_ppt.py drafts/outline.json --out output/report.pptx
+
+필요 패키지: pip install python-pptx
+&quot;&quot;&quot;
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.enum.shapes import PP_PLACEHOLDER
+from pptx.util import Emu, Pt
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_TEMPLATE = ROOT / &quot;templates&quot; / &quot;report_template.pptx&quot;
+LAYOUT_MAP_FILE = ROOT / &quot;templates&quot; / &quot;layouts.json&quot;
+
+# 기본 PowerPoint 레이아웃 번호. 사내 템플릿이 다르면 templates/layouts.json 으로 덮어쓴다.
+DEFAULT_LAYOUTS = {&quot;cover&quot;: 0, &quot;bullets&quot;: 1, &quot;section&quot;: 2, &quot;title_only&quot;: 5}
+
+TITLE_TYPES = {PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE}
+BODY_TYPES = {PP_PLACEHOLDER.BODY, PP_PLACEHOLDER.OBJECT, PP_PLACEHOLDER.SUBTITLE}
+
+
+def load_layout_map(spec):
+    layouts = dict(DEFAULT_LAYOUTS)
+    if LAYOUT_MAP_FILE.exists():
+        layouts.update(json.loads(LAYOUT_MAP_FILE.read_text(encoding=&quot;utf-8&quot;)))
+    layouts.update(spec.get(&quot;layouts&quot;, {}))
+    return layouts
+
+
+def open_template(path):
+    if path and Path(path).exists():
+        prs = Presentation(path)
+        remove_all_slides(prs)  # 템플릿 안의 예시 슬라이드는 지우고 레이아웃만 사용
+        return prs
+    print(f&quot;[안내] 템플릿이 없어 기본 서식으로 만듭니다: {path}&quot;, file=sys.stderr)
+    return Presentation()
+
+
+def remove_all_slides(prs):
+    sld_ids = prs.slides._sldIdLst
+    for sld_id in list(sld_ids):
+        prs.part.drop_rel(sld_id.rId)
+        sld_ids.remove(sld_id)
+
+
+def get_layout(prs, layouts, key):
+    idx = layouts.get(key, DEFAULT_LAYOUTS.get(key, 1))
+    n = len(prs.slide_layouts)
+    if idx &gt;= n:
+        print(f&quot;[경고] &#x27;{key}&#x27; 레이아웃 번호 {idx}가 없어 {n - 1}번을 씁니다.&quot;, file=sys.stderr)
+        idx = n - 1
+    return prs.slide_layouts[idx]
+
+
+def find_ph(slide, types):
+    for ph in slide.placeholders:
+        if ph.placeholder_format.type in types:
+            return ph
+    return None
+
+
+def set_title(slide, text):
+    ph = find_ph(slide, TITLE_TYPES)
+    if ph is not None:
+        ph.text = text or &quot;&quot;
+    return ph
+
+
+def fill_bullets(text_frame, items):
+    &quot;&quot;&quot;items: [&quot;1단계&quot;, [&quot;2단계&quot;, &quot;2단계&quot;], &quot;1단계&quot;] 형태. 하위 리스트는 한 단계 들여쓰기.&quot;&quot;&quot;
+    text_frame.clear()
+    first = True
+
+    def add(item, level):
+        nonlocal first
+        if isinstance(item, list):
+            for sub in item:
+                add(sub, min(level + 1, 4))
+            return
+        p = text_frame.paragraphs[0] if first else text_frame.add_paragraph()
+        first = False
+        p.text = str(item)
+        p.level = level
+
+    for it in items:
+        add(it, 0)
+
+
+def remove_empty_placeholders(slide):
+    for ph in list(slide.placeholders):
+        if ph.has_text_frame and not ph.text_frame.text.strip():
+            ph._element.getparent().remove(ph._element)
+
+
+def content_box(prs):
+    &quot;&quot;&quot;제목 아래 본문 영역 (좌, 상, 폭, 높이)&quot;&quot;&quot;
+    w, h = prs.slide_width, prs.slide_height
+    left = int(w * 0.06)
+    top = int(h * 0.22)
+    return left, top, int(w * 0.88), int(h * 0.70)
+
+
+def add_notes(slide, notes):
+    if notes:
+        slide.notes_slide.notes_text_frame.text = notes
+
+
+def slide_cover(prs, layouts, s):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;cover&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    sub = find_ph(slide, BODY_TYPES)
+    if sub is not None:
+        sub.text = s.get(&quot;subtitle&quot;, &quot;&quot;)
+    return slide
+
+
+def slide_section(prs, layouts, s):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;section&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    return slide
+
+
+def slide_bullets(prs, layouts, s):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;bullets&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    body = find_ph(slide, BODY_TYPES)
+    if body is None:
+        left, top, width, height = content_box(prs)
+        body = slide.shapes.add_textbox(left, top, width, height)
+    fill_bullets(body.text_frame, s.get(&quot;bullets&quot;, []))
+    return slide
+
+
+def slide_table(prs, layouts, s):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;title_only&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    cols = s.get(&quot;columns&quot;, [])
+    rows = s.get(&quot;rows&quot;, [])
+    if not cols:
+        return slide
+    left, top, width, height = content_box(prs)
+    n_rows = len(rows) + 1
+    row_h = min(Emu(int(height / max(n_rows, 1))), Pt(28))
+    table = slide.shapes.add_table(n_rows, len(cols), left, top, width, row_h * n_rows).table
+    font_size = Pt(s.get(&quot;font_size&quot;, 12))
+    for c, name in enumerate(cols):
+        table.cell(0, c).text = str(name)
+    for r, row in enumerate(rows, start=1):
+        for c in range(len(cols)):
+            table.cell(r, c).text = str(row[c]) if c &lt; len(row) else &quot;&quot;
+    for r in range(n_rows):
+        for c in range(len(cols)):
+            for p in table.cell(r, c).text_frame.paragraphs:
+                for run in p.runs:
+                    run.font.size = font_size
+    if s.get(&quot;caption&quot;):
+        cap = slide.shapes.add_textbox(left, top + row_h * n_rows + Pt(6), width, Pt(24))
+        cap.text_frame.text = s[&quot;caption&quot;]
+        cap.text_frame.paragraphs[0].runs[0].font.size = Pt(11)
+    return slide
+
+
+def slide_image(prs, layouts, s, base_dir):
+    slide = prs.slides.add_slide(get_layout(prs, layouts, &quot;title_only&quot;))
+    set_title(slide, s.get(&quot;title&quot;))
+    img = Path(s.get(&quot;image&quot;, &quot;&quot;))
+    if not img.is_absolute():
+        img = (base_dir / img).resolve()
+    left, top, width, height = content_box(prs)
+    cap_h = Pt(28) if s.get(&quot;caption&quot;) else 0
+    if not img.exists():
+        box = slide.shapes.add_textbox(left, top, width, Pt(30))
+        box.text_frame.text = f&quot;[이미지 없음: {img.name}]&quot;
+        return slide
+    pic = slide.shapes.add_picture(str(img), left, top)
+    # 영역 안에 비율 유지해서 맞추기
+    max_h = height - cap_h
+    ratio = min(width / pic.width, max_h / pic.height)
+    pic.width, pic.height = int(pic.width * ratio), int(pic.height * ratio)
+    pic.left = left + int((width - pic.width) / 2)
+    pic.top = top
+    if s.get(&quot;caption&quot;):
+        cap = slide.shapes.add_textbox(left, pic.top + pic.height + Pt(4), width, Pt(24))
+        cap.text_frame.text = s[&quot;caption&quot;]
+        cap.text_frame.paragraphs[0].runs[0].font.size = Pt(11)
+    return slide
+
+
+BUILDERS = {
+    &quot;cover&quot;: slide_cover,
+    &quot;section&quot;: slide_section,
+    &quot;bullets&quot;: slide_bullets,
+    &quot;table&quot;: slide_table,
+}
+
+
+def build(spec, template, out, base_dir):
+    prs = open_template(template)
+    layouts = load_layout_map(spec)
+
+    if spec.get(&quot;title&quot;):
+        cover = slide_cover(prs, layouts, {&quot;title&quot;: spec[&quot;title&quot;], &quot;subtitle&quot;: spec.get(&quot;subtitle&quot;, &quot;&quot;)})
+        remove_empty_placeholders(cover)
+
+    for i, s in enumerate(spec.get(&quot;slides&quot;, []), start=1):
+        kind = s.get(&quot;type&quot;, &quot;bullets&quot;)
+        if kind == &quot;image&quot;:
+            slide = slide_image(prs, layouts, s, base_dir)
+        elif kind in BUILDERS:
+            slide = BUILDERS[kind](prs, layouts, s)
+        else:
+            print(f&quot;[경고] {i}번 슬라이드: 모르는 type &#x27;{kind}&#x27; → bullets로 처리&quot;, file=sys.stderr)
+            slide = slide_bullets(prs, layouts, s)
+        add_notes(slide, s.get(&quot;notes&quot;))
+        remove_empty_placeholders(slide)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    prs.save(out)
+    return len(prs.slides)
+
+
+def list_layouts(template):
+    prs = Presentation(template) if template and Path(template).exists() else Presentation()
+    print(f&quot;템플릿: {template if Path(template).exists() else &#x27;(기본 서식)&#x27;}&quot;)
+    for i, layout in enumerate(prs.slide_layouts):
+        kinds = [str(ph.placeholder_format.type).split(&quot;.&quot;)[-1].split(&quot; &quot;)[0] for ph in layout.placeholders]
+        print(f&quot;  {i:&gt;2}  {layout.name:&lt;30} {&#x27;, &#x27;.join(kinds)}&quot;)
+    print(&quot;\n위 번호를 보고 templates/layouts.json 에 예: &quot;
+          &#x27;{&quot;cover&quot;:0,&quot;bullets&quot;:1,&quot;section&quot;:2,&quot;title_only&quot;:5} 처럼 적어두세요.&#x27;)
+
+
+def safe_name(text):
+    return re.sub(r&quot;[^\w가-힣 .-]&quot;, &quot;&quot;, text).strip().replace(&quot; &quot;, &quot;_&quot;)[:40] or &quot;slides&quot;
+
+
+def main():
+    ap = argparse.ArgumentParser(description=&quot;JSON 개요 → 사내 템플릿 PPT&quot;)
+    ap.add_argument(&quot;spec&quot;, nargs=&quot;?&quot;, help=&quot;슬라이드 개요 JSON 파일&quot;)
+    ap.add_argument(&quot;--template&quot;, default=str(DEFAULT_TEMPLATE))
+    ap.add_argument(&quot;--out&quot;, help=&quot;출력 경로 (기본: output/날짜_제목.pptx)&quot;)
+    ap.add_argument(&quot;--list-layouts&quot;, action=&quot;store_true&quot;)
+    args = ap.parse_args()
+
+    if args.list_layouts:
+        list_layouts(args.template)
+        return
+    if not args.spec:
+        ap.error(&quot;개요 JSON 파일 경로를 주세요.&quot;)
+
+    spec_path = Path(args.spec).resolve()
+    spec = json.loads(spec_path.read_text(encoding=&quot;utf-8&quot;))
+    out = Path(args.out) if args.out else (
+        ROOT / &quot;output&quot; / f&quot;{dt.date.today():%Y%m%d}_{safe_name(spec.get(&#x27;title&#x27;, &#x27;slides&#x27;))}.pptx&quot;)
+    n = build(spec, args.template, out, spec_path.parent)
+    print(f&quot;완료: {out} ({n}장)&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</pre></details>
+  <details class="code"><summary><div class="bar"><span class="name">drafts/sample_outline.json (테스트용 개요) · 10줄</span><button data-copy="c16">복사</button></div></summary><pre id="c16">{
+  &quot;title&quot;: &quot;PPT 생성 테스트&quot;,
+  &quot;subtitle&quot;: &quot;비서 설치 확인용&quot;,
+  &quot;slides&quot;: [
+    {&quot;type&quot;: &quot;section&quot;, &quot;title&quot;: &quot;1. 테스트&quot;},
+    {&quot;type&quot;: &quot;bullets&quot;, &quot;title&quot;: &quot;글머리 슬라이드&quot;, &quot;bullets&quot;: [&quot;첫째 항목&quot;, [&quot;하위 항목 A&quot;, &quot;하위 항목 B&quot;], &quot;둘째 항목&quot;], &quot;notes&quot;: &quot;발표자 노트 테스트&quot;},
+    {&quot;type&quot;: &quot;table&quot;, &quot;title&quot;: &quot;표 슬라이드&quot;, &quot;columns&quot;: [&quot;조건&quot;, &quot;Mean CD (nm)&quot;, &quot;3σ (nm)&quot;], &quot;rows&quot;: [[&quot;Ref&quot;, &quot;250.1&quot;, &quot;12.4&quot;], [&quot;조건 A&quot;, &quot;249.8&quot;, &quot;10.2&quot;]], &quot;caption&quot;: &quot;예시 수치&quot;}
+  ]
+}</pre></details>
+  <div class="callout tip"><b>그래프 넣기</b>측정 데이터 csv를 inbox에 넣고 "matplotlib으로 lot별 3σ 추이 그래프 그려서 archive/attachments에 저장해줘"라고 먼저 시킨 뒤, 그 이미지를 개요의 image 슬라이드로 넣으면 됩니다.</div>
+</section>
+
+<section id="pet">
+  <h2><span class="num">10</span>펫 비서</h2>
+  <p class="sub">화면 아래를 천천히 돌아다니는 작은 캐릭터입니다. 화면만 맡고, 실제 일은 <code>opencode run</code>으로 OpenCode에 시킵니다. 명령어 파일을 그대로 읽어 쓰기 때문에 명령어를 고치면 펫 메뉴도 같이 바뀝니다.</p>
+  <table>
+    <tr><th>메뉴</th><th>동작</th></tr>
+    <tr><td>☀ 오늘 브리핑</td><td>일정 붙여넣기 창 → <code>/daily</code></td></tr>
+    <tr><td>📋 클립보드 아카이빙</td><td>복사해 둔 내용을 inbox에 저장 → <code>/archive</code>. 가장 자주 쓰게 될 기능입니다.</td></tr>
+    <tr><td>✏ 업무일지 쓰기</td><td>입력창 → <code>/log</code></td></tr>
+    <tr><td>🔎 자료 찾기</td><td>입력창 → <code>/find</code></td></tr>
+    <tr><td>📊 발표자료 개요 만들기</td><td>개요 JSON까지만 만듭니다. 확인 후 PPT 생성은 OpenCode 화면에서 진행합니다.</td></tr>
+    <tr><td>💬 직접 물어보기</td><td>자유 질문</td></tr>
+  </table>
+  <ol class="steps">
+    <li>비서 폴더에서 <code>pythonw scripts\pet.py</code>를 실행합니다. (<code>pythonw</code>는 콘솔 창 없이 실행)</li>
+    <li>펫 클릭 → 메뉴, 드래그 → 위치 이동, 오른쪽 클릭 → 종료. 마우스를 올리면 멈춥니다.</li>
+    <li>작업 중에는 "생각 중..." 말풍선이 뜨고, 끝나면 결과 창이 열립니다. 결과 창의 [복사] 버튼으로 바로 가져다 쓸 수 있습니다.</li>
+    <li>매일 자동 실행: <code>Win+R</code> → <code>shell:startup</code> → 바로가기 만들기. 대상은 <code>pythonw.exe "C:\…\assistant\scripts\pet.py"</code>, 시작 위치는 비서 폴더로 지정합니다.</li>
+  </ol>
+  <details class="code"><summary><div class="bar"><span class="name">scripts/pet.py · 238줄</span><button data-copy="c17">복사</button></div></summary><pre id="c17">&quot;&quot;&quot;
+pet.py - 화면 아래를 돌아다니는 펫 비서 (OpenCode 앞단 UI)
+
+실행: 비서 폴더에서  pythonw scripts/pet.py   (콘솔 창 없이)
+조작: 펫 클릭 → 메뉴 / 드래그 → 이동 / 오른쪽 클릭 → 종료
+
+펫은 화면만 맡고, 실제 일은 `opencode run &quot;&lt;프롬프트&gt;&quot;` 를 불러서 시킨다.
+슬래시 명령어 파일(.opencode/commands/*.md)을 읽어 그대로 프롬프트로 쓰므로
+명령어를 고치면 펫 메뉴의 동작도 같이 바뀐다.
+&quot;&quot;&quot;
+import datetime as dt
+import os
+import random
+import re
+import shutil
+import subprocess
+import threading
+import tkinter as tk
+from pathlib import Path
+from tkinter import scrolledtext, simpledialog
+
+# ───────── 설정 ─────────
+ROOT = Path(__file__).resolve().parent.parent          # 비서 폴더
+OPENCODE = os.environ.get(&quot;OPENCODE_CMD&quot;) or shutil.which(&quot;opencode&quot;) or &quot;opencode&quot;
+EXTRA_ARGS = []        # 예: [&quot;--agent&quot;, &quot;secretary&quot;]  (사내 버전에서 지원하면)
+TIMEOUT_SEC = 600
+SIZE = 72              # 펫 크기(px)
+BODY = &quot;#7CC6A4&quot;       # 몸 색
+TRANSPARENT = &quot;#FF00FE&quot;  # 투명 처리용 색 (Windows)
+# ───────────────────────
+
+ANSI = re.compile(r&quot;\x1b\[[0-9;?]*[ -/]*[@-~]&quot;)
+
+
+def command_prompt(name, arguments=&quot;&quot;):
+    &quot;&quot;&quot;.opencode/commands/&lt;name&gt;.md 의 본문을 읽어 $ARGUMENTS 를 채운다.&quot;&quot;&quot;
+    path = ROOT / &quot;.opencode&quot; / &quot;commands&quot; / f&quot;{name}.md&quot;
+    text = path.read_text(encoding=&quot;utf-8&quot;)
+    if text.startswith(&quot;---&quot;):
+        text = text.split(&quot;---&quot;, 2)[2]
+    if &quot;$ARGUMENTS&quot; in text:
+        text = text.replace(&quot;$ARGUMENTS&quot;, arguments)
+    elif arguments:
+        text += &quot;\n\n&quot; + arguments
+    return text.strip()
+
+
+def run_opencode(prompt):
+    cmd = [OPENCODE, &quot;run&quot;, *EXTRA_ARGS, prompt]
+    try:
+        out = subprocess.run(
+            cmd, cwd=ROOT, capture_output=True, text=True,
+            encoding=&quot;utf-8&quot;, errors=&quot;replace&quot;, timeout=TIMEOUT_SEC,
+            creationflags=getattr(subprocess, &quot;CREATE_NO_WINDOW&quot;, 0),
+        )
+        text = (out.stdout or &quot;&quot;) + ((&quot;\n[오류]\n&quot; + out.stderr) if out.returncode else &quot;&quot;)
+        return ANSI.sub(&quot;&quot;, text).strip() or &quot;(응답 없음)&quot;
+    except FileNotFoundError:
+        return f&quot;opencode 실행 파일을 찾지 못했습니다: {OPENCODE}\nOPENCODE_CMD 환경변수로 경로를 지정해 주세요.&quot;
+    except subprocess.TimeoutExpired:
+        return f&quot;{TIMEOUT_SEC}초 안에 끝나지 않아 중단했습니다. 작업을 더 작게 나눠 주세요.&quot;
+
+
+class Pet:
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.overrideredirect(True)
+        self.root.attributes(&quot;-topmost&quot;, True)
+        try:
+            self.root.attributes(&quot;-transparentcolor&quot;, TRANSPARENT)
+            bg = TRANSPARENT
+        except tk.TclError:  # Windows 외 환경
+            bg = &quot;white&quot;
+        self.canvas = tk.Canvas(self.root, width=SIZE, height=SIZE + 18, bg=bg, highlightthickness=0)
+        self.canvas.pack()
+        self.sw = self.root.winfo_screenwidth()
+        self.sh = self.root.winfo_screenheight()
+        self.x = self.sw - SIZE - 40
+        self.y = self.sh - SIZE - 70
+        self.dx = -1
+        self.busy = False
+        self.paused = False
+        self.frame = 0
+        self.drag_from = None
+        self.moved = False
+
+        self.canvas.bind(&quot;&lt;ButtonPress-1&gt;&quot;, self.on_press)
+        self.canvas.bind(&quot;&lt;B1-Motion&gt;&quot;, self.on_drag)
+        self.canvas.bind(&quot;&lt;ButtonRelease-1&gt;&quot;, self.on_release)
+        self.canvas.bind(&quot;&lt;Button-3&gt;&quot;, lambda e: self.root.destroy())
+        self.canvas.bind(&quot;&lt;Enter&gt;&quot;, lambda e: setattr(self, &quot;paused&quot;, True))
+        self.canvas.bind(&quot;&lt;Leave&gt;&quot;, lambda e: setattr(self, &quot;paused&quot;, False))
+
+        self.menu = tk.Menu(self.root, tearoff=0)
+        self.menu.add_command(label=&quot;☀ 오늘 브리핑&quot;, command=self.daily)
+        self.menu.add_command(label=&quot;📋 클립보드 아카이빙&quot;, command=self.archive_clipboard)
+        self.menu.add_command(label=&quot;✏ 업무일지 쓰기&quot;, command=self.log)
+        self.menu.add_command(label=&quot;🔎 자료 찾기&quot;, command=self.find)
+        self.menu.add_command(label=&quot;📊 발표자료 개요 만들기&quot;, command=self.ppt)
+        self.menu.add_separator()
+        self.menu.add_command(label=&quot;💬 직접 물어보기&quot;, command=self.ask)
+        self.menu.add_command(label=&quot;📂 비서 폴더 열기&quot;, command=lambda: os.startfile(ROOT) if hasattr(os, &quot;startfile&quot;) else None)
+        self.menu.add_separator()
+        self.menu.add_command(label=&quot;종료&quot;, command=self.root.destroy)
+
+        self.draw()
+        self.tick()
+
+    # ───── 그리기 ─────
+    def draw(self, bubble=None):
+        c = self.canvas
+        c.delete(&quot;all&quot;)
+        bob = 2 if (self.frame // 8) % 2 else 0
+        top = 18 + bob
+        c.create_oval(6, top + 6, SIZE - 6, SIZE - 2 + bob, fill=BODY, outline=&quot;#3E8E6A&quot;, width=2)
+        blink = self.frame % 90 &lt; 4
+        for ex in (SIZE * 0.36, SIZE * 0.64):
+            if blink or self.busy:
+                c.create_line(ex - 5, top + 30, ex + 5, top + 30, width=3, fill=&quot;#22313F&quot;)
+            else:
+                c.create_oval(ex - 4, top + 25, ex + 4, top + 35, fill=&quot;#22313F&quot;, outline=&quot;&quot;)
+        c.create_oval(SIZE * 0.22, top + 36, SIZE * 0.30, top + 41, fill=&quot;#F4A6A6&quot;, outline=&quot;&quot;)
+        c.create_oval(SIZE * 0.70, top + 36, SIZE * 0.78, top + 41, fill=&quot;#F4A6A6&quot;, outline=&quot;&quot;)
+        if bubble:
+            c.create_rectangle(2, 0, SIZE - 2, 16, fill=&quot;white&quot;, outline=&quot;#999&quot;)
+            c.create_text(SIZE / 2, 8, text=bubble, font=(&quot;Malgun Gothic&quot;, 8))
+
+    def tick(self):
+        self.frame += 1
+        if not self.busy and not self.paused and self.drag_from is None:
+            if random.random() &lt; 0.005:
+                self.dx = random.choice([-1, 0, 0, 1])
+            self.x += self.dx
+            if self.x &lt; 0 or self.x &gt; self.sw - SIZE:
+                self.dx = -self.dx
+                self.x = max(0, min(self.x, self.sw - SIZE))
+        dots = &quot;.&quot; * (1 + (self.frame // 10) % 3)
+        self.draw(bubble=(&quot;생각 중&quot; + dots) if self.busy else None)
+        self.root.geometry(f&quot;{SIZE}x{SIZE + 18}+{int(self.x)}+{int(self.y)}&quot;)
+        self.root.after(40, self.tick)
+
+    # ───── 마우스 ─────
+    def on_press(self, e):
+        self.drag_from = (e.x_root - self.x, e.y_root - self.y)
+        self.moved = False
+
+    def on_drag(self, e):
+        if self.drag_from:
+            self.x = e.x_root - self.drag_from[0]
+            self.y = e.y_root - self.drag_from[1]
+            self.moved = True
+
+    def on_release(self, e):
+        self.drag_from = None
+        if not self.moved:
+            self.menu.tk_popup(e.x_root, e.y_root)
+
+    # ───── 작업 ─────
+    def start(self, title, prompt):
+        if self.busy:
+            self.show(&quot;잠시만요&quot;, &quot;이전 작업이 아직 진행 중입니다.&quot;)
+            return
+        self.busy = True
+
+        def work():
+            result = run_opencode(prompt)
+            self.root.after(0, lambda: self.finish(title, result))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def finish(self, title, result):
+        self.busy = False
+        self.show(title, result)
+
+    def show(self, title, text):
+        win = tk.Toplevel(self.root)
+        win.title(title)
+        win.attributes(&quot;-topmost&quot;, True)
+        win.geometry(f&quot;560x420+{max(0, int(self.x) - 500)}+{max(0, int(self.y) - 440)}&quot;)
+        box = scrolledtext.ScrolledText(win, wrap=&quot;word&quot;, font=(&quot;Malgun Gothic&quot;, 10))
+        box.pack(fill=&quot;both&quot;, expand=True)
+        box.insert(&quot;1.0&quot;, text)
+        bar = tk.Frame(win)
+        bar.pack(fill=&quot;x&quot;)
+        tk.Button(bar, text=&quot;복사&quot;, command=lambda: (win.clipboard_clear(), win.clipboard_append(text))).pack(side=&quot;left&quot;)
+        tk.Button(bar, text=&quot;닫기&quot;, command=win.destroy).pack(side=&quot;right&quot;)
+
+    def ask_text(self, title, prompt):
+        return simpledialog.askstring(title, prompt, parent=self.root)
+
+    def daily(self):
+        extra = self.ask_text(&quot;오늘 브리핑&quot;, &quot;오늘 일정이나 메모를 붙여넣으세요 (없으면 비워두세요)&quot;) or &quot;&quot;
+        self.start(&quot;오늘 브리핑&quot;, command_prompt(&quot;daily&quot;, extra))
+
+    def archive_clipboard(self):
+        try:
+            clip = self.root.clipboard_get()
+        except tk.TclError:
+            clip = &quot;&quot;
+        if not clip.strip():
+            self.show(&quot;클립보드 비어 있음&quot;, &quot;아카이빙할 내용을 먼저 복사(Ctrl+C)해 주세요.&quot;)
+            return
+        inbox = ROOT / &quot;inbox&quot;
+        inbox.mkdir(exist_ok=True)
+        f = inbox / f&quot;clip_{dt.datetime.now():%Y%m%d_%H%M%S}.md&quot;
+        f.write_text(clip, encoding=&quot;utf-8&quot;)
+        self.start(&quot;아카이빙&quot;, command_prompt(&quot;archive&quot;, f&quot;{f.relative_to(ROOT).as_posix()} 파일을 아카이빙해줘.&quot;))
+
+    def log(self):
+        text = self.ask_text(&quot;업무일지&quot;, &quot;오늘 한 일을 적어주세요&quot;)
+        if text:
+            self.start(&quot;업무일지&quot;, command_prompt(&quot;log&quot;, text))
+
+    def find(self):
+        q = self.ask_text(&quot;자료 찾기&quot;, &quot;무엇을 찾을까요?&quot;)
+        if q:
+            self.start(f&quot;자료 찾기: {q}&quot;, command_prompt(&quot;find&quot;, q))
+
+    def ppt(self):
+        topic = self.ask_text(&quot;발표자료&quot;, &quot;발표 주제를 적어주세요&quot;)
+        if topic:
+            # 펫에서는 승인 대화가 안 되므로 개요까지만 만들고, PPT 생성은 OpenCode 화면에서 확인 후 진행
+            prompt = (f&#x27;&quot;{topic}&quot; 주제로 ppt-builder 스킬 형식에 맞춰 drafts/ 에 개요 JSON 만 써줘. &#x27;
+                      &quot;make_ppt.py 는 실행하지 말고, 슬라이드 제목 목록과 JSON 경로만 보고해줘.&quot;)
+            self.start(f&quot;발표자료 개요: {topic}&quot;, prompt)
+
+    def ask(self):
+        q = self.ask_text(&quot;직접 물어보기&quot;, &quot;무엇을 도와드릴까요?&quot;)
+        if q:
+            self.start(&quot;답변&quot;, q)
+
+    def run(self):
+        self.root.mainloop()
+
+
+if __name__ == &quot;__main__&quot;:
+    Pet().run()</pre></details>
+  <div class="callout warn"><b>펫이 응답 없이 계속 "생각 중"이면</b>비대화형 실행에서 권한 확인(ask)을 기다리고 있을 가능성이 큽니다. 펫이 쓰는 폴더(notes, archive, inbox, drafts)의 쓰기 권한이 allow인지 확인하세요. 사내 버전이 <code>--agent</code> 옵션을 지원하면 pet.py 상단의 <code>EXTRA_ARGS = ["--agent", "secretary"]</code>로 secretary 에이전트를 지정하는 게 가장 깔끔합니다. 터미널에서 <code>opencode run "notes/test.md 만들어줘"</code>가 혼자 끝까지 도는지 먼저 확인해 보세요.</div>
+</section>
+
+<section id="routine">
+  <h2><span class="num">11</span>하루 루틴</h2>
+  <p class="sub">도구보다 습관이 중요합니다. 처음 2주는 기록 습관만 들이고, 기록이 쌓이면 브리핑·주간보고·PPT의 품질이 같이 올라갑니다.</p>
+  <div class="day">
+    <div class="e"><div class="when">출근 직후</div><div class="what">오늘 브리핑</div><div class="how">사내 일정에서 오늘 일정을 복사 → 펫 "오늘 브리핑"에 붙여넣기. 꼭 끝낼 일 3개만 봅니다.</div></div>
+    <div class="e"><div class="when">수시로</div><div class="what">보이면 바로 아카이빙</div><div class="how">메일 속 측정 결과, 회의 메모, 장비 이슈를 Ctrl+C → 펫 "클립보드 아카이빙". 정리는 비서가 합니다.</div></div>
+    <div class="e"><div class="when">퇴근 전 3분</div><div class="what">업무일지</div><div class="how">"오늘 한 일"을 대충 적어서 /log. 할 일 목록도 같이 갱신됩니다.</div></div>
+    <div class="e"><div class="when">금요일 오후</div><div class="what">주간보고 초안</div><div class="how">/weekly → drafts에 초안. 다듬어서 제출.</div></div>
+    <div class="e"><div class="when">발표 준비</div><div class="what">PPT 초안</div><div class="how">/ppt 주제 → 제목 목록 승인 → 생성 → @reviewer로 수치 검증 → 직접 마무리.</div></div>
+  </div>
+</section>
+
+<section id="tips">
+  <h2><span class="num">12</span>잘 쓰는 요령과 문제 해결</h2>
+  <h3>잘 쓰는 요령</h3>
+  <ul>
+    <li><strong>한 번에 한 가지 일만.</strong> 사내 모델은 긴 연속 작업에서 흔들리기 쉽습니다. "정리하고 PPT까지 만들어줘"보다 /archive → /ppt로 나누는 게 안정적입니다.</li>
+    <li><strong>근거 없는 수치는 믿지 않기.</strong> 지침에 "자료 없음이라고 말할 것"을 넣어 두었지만, 보고용 수치는 @reviewer로 한 번 더 대조하세요.</li>
+    <li><strong>지침은 실수에서 자랍니다.</strong> 같은 지적을 두 번 하면 AGENTS.md나 스킬에 한 줄 추가합니다.</li>
+    <li><strong>INDEX.md는 손대지 않기.</strong> 검색의 출발점이라, 형식이 깨지면 /find와 /ppt 품질이 같이 떨어집니다.</li>
+    <li><strong>백업.</strong> 사내 규정이 허용하는 범위에서 비서 폴더를 사내 Git 비공개 저장소로 관리하면 실수로 지워도 되돌릴 수 있습니다.</li>
+  </ul>
+  <div class="callout warn"><b>보안</b>비서 폴더에 넣는 자료도 사내 보안 등급 규정을 그대로 따릅니다. 반출 제한 자료, 개인정보는 넣지 않거나 규정이 허용하는 위치에만 두세요.</div>
+  <h3>문제 해결</h3>
+  <dl class="faq">
+    <dt>명령어가 목록에 안 뜹니다</dt>
+    <dd>폴더 이름이 <code>.opencode/commands/</code>(복수형)인지, 파일 확장자가 <code>.md</code>인지 확인하고 OpenCode를 다시 시작하세요. 오래된 버전은 단수형 <code>command/</code>를 씁니다.</dd>
+    <dt>에이전트 파일에서 형식 오류가 납니다</dt>
+    <dd>버전이 맞는 탭(V1/V2)의 형식인지 확인하세요. 그래도 안 되면 권한 부분을 지우고 description과 본문만으로 먼저 동작을 확인합니다.</dd>
+    <dt>스킬을 안 씁니다</dt>
+    <dd>명령어처럼 직접 지시하세요. "ppt-builder 스킬 절차대로 해줘". 폴더 이름과 SKILL.md의 <code>name</code>이 같은지도 확인합니다.</dd>
+    <dt>PPT가 기본 흰 서식으로 나옵니다</dt>
+    <dd><code>templates/report_template.pptx</code> 파일 이름과 위치를 확인하세요. 실행할 때 "[안내] 템플릿이 없어…" 문구가 나오면 못 찾은 겁니다.</dd>
+    <dt>PPT 글자가 상자를 넘칩니다</dt>
+    <dd>양식의 자동 맞춤 설정에 따라 다릅니다. ppt-builder 스킬의 "글머리 5개 이하, 한 줄 25자" 규칙을 더 줄이거나, 표는 <code>font_size</code>를 낮추세요.</dd>
+    <dt>펫 결과가 깨진 글자로 나옵니다</dt>
+    <dd>pet.py는 UTF-8로 읽습니다. 사내 버전 출력이 CP949라면 <code>run_opencode</code>의 <code>encoding="utf-8"</code>을 <code>"cp949"</code>로 바꿔 보세요.</dd>
+  </dl>
+</section>
+
+<footer>2026년 12월 작성. OpenCode는 버전마다 설정 형식이 조금씩 다를 수 있으니, 동작이 다르면 사내 설치 버전의 문서를 기준으로 맞춰 주세요.</footer>
+</main>
+</div>
+
+<script>
+document.querySelectorAll('[data-copy]').forEach(function(btn){
+  btn.addEventListener('click',function(e){
+    e.preventDefault();e.stopPropagation();
+    var pre=document.getElementById(btn.getAttribute('data-copy'));
+    var text=pre.textContent;
+    function ok(){btn.textContent='복사됨';btn.classList.add('done');setTimeout(function(){btn.textContent='복사';btn.classList.remove('done')},1500)}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(ok,fallback)}else{fallback()}
+    function fallback(){var t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(err){}document.body.removeChild(t)}
+  });
+});
+document.querySelectorAll('[data-tabs]').forEach(function(box){
+  box.querySelectorAll('[data-tab]').forEach(function(b){
+    b.addEventListener('click',function(){
+      box.querySelectorAll('[data-tab]').forEach(function(x){x.classList.toggle('on',x===b)});
+      box.querySelectorAll('[data-panel]').forEach(function(p){p.classList.toggle('on',p.getAttribute('data-panel')===b.getAttribute('data-tab'))});
+    });
+  });
+});
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function on(){var y=window.scrollY+120,cur=0;secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});links.forEach(function(a,i){a.classList.toggle('on',i===cur)})}
+  window.addEventListener('scroll',on,{passive:true});on();
+})();
+</script>
+</body>
+</html>
